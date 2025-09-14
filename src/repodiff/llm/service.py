@@ -22,6 +22,11 @@ from .models import (
     LLMConfig,
     OllamaRequest,
 )
+from .prompt_engineering import (
+    OperationType,
+    PromptContext,
+    PromptEngineer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +128,30 @@ class LLMService(ABC):
             LLMServiceError: For model listing failures
         """
 
+    @abstractmethod
+    async def generate_application_code(
+        self,
+        operation_type: OperationType,
+        application_type: str,
+        context: Optional[PromptContext] = None,
+        model: Optional[str] = None,
+    ) -> GenerationResponse:
+        """
+        Generate application-specific code using specialized prompts.
+
+        Args:
+            operation_type: Type of operation (scaffold, refinement, etc.)
+            application_type: Target application type
+            context: Optional context for prompt generation
+            model: Optional model override
+
+        Returns:
+            Generated code response
+
+        Raises:
+            LLMServiceError: For generation failures
+        """
+
 
 class OllamaLLMService(LLMService):
     """
@@ -137,6 +166,7 @@ class OllamaLLMService(LLMService):
         self.config = config
         self.client = OllamaClient(config)
         self._prompts = self._initialize_prompts()
+        self.prompt_engineer = PromptEngineer()
 
     def _initialize_prompts(self) -> Dict[str, str]:
         """Initialize system prompts for different operations."""
@@ -363,6 +393,118 @@ Provide clear, implementable suggestions with explanations."""
                 f"Failed to retrieve models: {e!s}",
                 operation="get_available_models"
             ) from e
+
+    async def generate_application_code(
+        self,
+        operation_type: OperationType,
+        application_type: str,
+        context: Optional[PromptContext] = None,
+        model: Optional[str] = None,
+    ) -> GenerationResponse:
+        """Generate application-specific code using specialized prompts."""
+        try:
+            # Use the prompt engineer to generate application-aware prompts
+            enhanced_prompt = self.prompt_engineer.generate_prompt(
+                operation_type=operation_type,
+                application_type=application_type,
+                context=context
+            )
+
+            # Use specified model or default
+            model_name = model or self.config.default_model
+
+            logger.info(
+                f"Generating {operation_type.value} code for {application_type} "
+                f"using model: {model_name}"
+            )
+
+            async with self.client as client:
+                # Create Ollama request with enhanced prompt
+                request = OllamaRequest(
+                    model=model_name,
+                    prompt=enhanced_prompt.user_prompt,
+                    system=enhanced_prompt.system_prompt,
+                    format=enhanced_prompt.format_instruction,
+                )
+
+                # Apply generation parameters if specified
+                if enhanced_prompt.temperature is not None:
+                    request.options["temperature"] = enhanced_prompt.temperature
+                if enhanced_prompt.max_tokens is not None:
+                    request.options["num_predict"] = enhanced_prompt.max_tokens
+
+                response = await client.generate(request)
+
+                # Create generation response with enhanced metadata
+                context_data = context.custom_context if context else {}
+                context_data.update({
+                    "operation_type": operation_type.value,
+                    "application_type": application_type,
+                    "enhanced_prompt_used": True,
+                    "temperature": enhanced_prompt.temperature,
+                    "max_tokens": enhanced_prompt.max_tokens,
+                })
+
+                return GenerationResponse(
+                    generated_text=response.response,
+                    model_used=response.model,
+                    prompt_tokens=response.prompt_eval_count,
+                    completion_tokens=response.eval_count,
+                    total_duration_ms=(
+                        response.total_duration / 1_000_000
+                        if response.total_duration else None
+                    ),
+                    context_used=context_data,
+                )
+
+        except ValueError as e:
+            # Handle prompt engineering errors (unsupported app type, etc.)
+            logger.error(f"Prompt engineering error: {e}")
+            raise LLMServiceError(
+                f"Prompt generation failed: {e!s}",
+                operation="generate_application_code",
+                service_context={
+                    "operation_type": operation_type.value,
+                    "application_type": application_type,
+                    "model": model_name
+                }
+            ) from e
+
+        except (OllamaConnectionError, OllamaModelNotFoundError) as e:
+            logger.error(f"Ollama error during application code generation: {e}")
+            raise LLMServiceError(
+                f"Application code generation failed: {e!s}",
+                operation="generate_application_code",
+                service_context={
+                    "operation_type": operation_type.value,
+                    "application_type": application_type,
+                    "model": model_name
+                }
+            ) from e
+
+        except Exception as e:
+            logger.error(f"Unexpected error during application code generation: {e}")
+            raise LLMServiceError(
+                f"Unexpected error in application code generation: {e!s}",
+                operation="generate_application_code"
+            ) from e
+
+    def get_supported_application_types(self) -> List[str]:
+        """Get list of application types supported by the prompt engineer."""
+        return self.prompt_engineer.get_available_applications()
+
+    def create_prompt_context(
+        self,
+        operation_type: OperationType,
+        application_type: str,
+        **kwargs
+    ) -> PromptContext:
+        """Create a prompt context for application-aware generation."""
+        return self.prompt_engineer.create_context(
+            operation_type=operation_type,
+            application_type=application_type,
+            **kwargs
+        )
 
     def _build_code_generation_prompt(
         self,

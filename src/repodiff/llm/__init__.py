@@ -22,6 +22,16 @@ from .models import (
     OllamaRequest,
     OllamaResponse,
 )
+from .prompt_engineering import (
+    ApplicationPromptStrategy,
+    CLIApplicationPromptStrategy,
+    EnhancedPrompt,
+    LibraryPromptStrategy,
+    OperationType,
+    PromptContext,
+    PromptEngineer,
+    WebApplicationPromptStrategy,
+)
 from .service import LLMService, OllamaLLMService
 
 __all__ = [
@@ -39,4 +49,13 @@ __all__ = [
     "OllamaLLMService",
     # Clients
     "OllamaClient",
+    # Prompt Engineering
+    "ApplicationPromptStrategy",
+    "CLIApplicationPromptStrategy",
+    "EnhancedPrompt",
+    "LibraryPromptStrategy",
+    "OperationType",
+    "PromptContext",
+    "PromptEngineer",
+    "WebApplicationPromptStrategy",
 ]
