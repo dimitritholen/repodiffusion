@@ -177,8 +177,8 @@ class TestApplicationTypeAnalyzer:
         """Test requirements that result in moderate confidence (0.4)."""
         # Create requirements with secondary keywords to hit confidence = 0.4 branch
         requirements = Requirements(
-            text="Build something with user interface and dashboard views",
-            features=["user interface", "dashboard"],
+            text="Build something with database and authentication features",
+            features=["database", "authentication"],
             constraints=[]
         )
 
@@ -192,7 +192,7 @@ class TestApplicationTypeAnalyzer:
         """Test requirements that result in weak confidence (0.2)."""
         # Create requirements with minimal matching to hit confidence = 0.2 branch
         requirements = Requirements(
-            text="Create a simple application with basic testing framework",
+            text="Create a simple application with configuration support",
             features=["basic functionality"],
             constraints=[]
         )
