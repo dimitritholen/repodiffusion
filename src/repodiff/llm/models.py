@@ -8,7 +8,9 @@ This module defines Pydantic models for:
 """
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from enum import Enum
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -209,3 +211,203 @@ class HealthCheckResponse(BaseModel):
         default=None,
         description="Error message if unhealthy"
     )
+
+
+class FileType(str, Enum):
+    """Supported file types for code extraction."""
+
+    PYTHON = "python"
+    JAVASCRIPT = "javascript"
+    TYPESCRIPT = "typescript"
+    HTML = "html"
+    CSS = "css"
+    JSON = "json"
+    YAML = "yaml"
+    TOML = "toml"
+    MARKDOWN = "markdown"
+    TEXT = "text"
+    DOCKERFILE = "dockerfile"
+    SHELL = "shell"
+    SQL = "sql"
+    UNKNOWN = "unknown"
+
+
+class ExtractedFile(BaseModel):
+    """Represents a single file extracted from LLM response."""
+
+    path: str = Field(description="Relative file path within the application")
+    content: str = Field(description="File content")
+    file_type: FileType = Field(description="Detected file type")
+    language: Optional[str] = Field(
+        default=None,
+        description="Programming language if applicable"
+    )
+    dependencies: List[str] = Field(
+        default_factory=list,
+        description="Dependencies detected in this file"
+    )
+    description: Optional[str] = Field(
+        default=None,
+        description="File description from LLM response"
+    )
+    is_executable: bool = Field(
+        default=False,
+        description="Whether the file should be executable"
+    )
+
+    @field_validator("path")
+    @classmethod
+    def validate_path(cls, v: str) -> str:
+        """Ensure path is clean and relative."""
+        # Handle both Windows and Unix style absolute paths
+        if v.startswith('/') or (len(v) > 1 and v[1] == ':'):
+            # Unix style absolute path or Windows drive letter
+            v = v.lstrip('/')
+            if len(v) > 1 and v[1] == ':':
+                # Windows absolute path like C:\path\file.py - take everything after drive
+                v = v[3:] if len(v) > 3 else ""
+
+        if not v:
+            v = "file"  # Default fallback
+
+        path = Path(v)
+        # Additional check for pathlib absolute detection
+        if path.is_absolute():
+            parts = path.parts[1:] if path.parts else ("file",)
+            path = Path(*parts) if parts else Path("file")
+
+        return str(path).replace("\\", "/")  # Normalize to forward slashes
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, v: str) -> str:
+        """Ensure content is not empty."""
+        if not v.strip():
+            raise ValueError("File content cannot be empty")
+        return v
+
+
+class BuildInstruction(BaseModel):
+    """Build or setup instruction extracted from LLM response."""
+
+    step: int = Field(description="Step number in the build process")
+    command: str = Field(description="Command to execute")
+    description: str = Field(description="Human-readable description of the step")
+    working_directory: Optional[str] = Field(
+        default=None,
+        description="Directory where command should be executed"
+    )
+    environment_vars: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Environment variables needed for this step"
+    )
+    is_optional: bool = Field(
+        default=False,
+        description="Whether this step is optional"
+    )
+
+
+class ApplicationMetadata(BaseModel):
+    """Metadata for the extracted application."""
+
+    name: str = Field(description="Application name")
+    description: Optional[str] = Field(
+        default=None,
+        description="Application description"
+    )
+    application_type: str = Field(description="Type of application (web, cli, library, etc.)")
+    version: str = Field(default="0.1.0", description="Application version")
+    dependencies: Dict[str, List[str]] = Field(
+        default_factory=dict,
+        description="Dependencies by package manager (npm, pip, etc.)"
+    )
+    environment_requirements: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Required environment variables and their descriptions"
+    )
+    build_instructions: List[BuildInstruction] = Field(
+        default_factory=list,
+        description="Step-by-step build/setup instructions"
+    )
+    entry_points: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Entry points (main files, start scripts, etc.)"
+    )
+    ports: List[int] = Field(
+        default_factory=list,
+        description="Ports used by the application"
+    )
+
+
+class ExtractedApplication(BaseModel):
+    """Complete application extracted from LLM response."""
+
+    metadata: ApplicationMetadata = Field(description="Application metadata")
+    files: List[ExtractedFile] = Field(description="All files in the application")
+    structure_valid: bool = Field(
+        default=True,
+        description="Whether the extracted structure appears valid"
+    )
+    parsing_warnings: List[str] = Field(
+        default_factory=list,
+        description="Warnings encountered during parsing"
+    )
+    extraction_confidence: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Confidence score for the extraction quality"
+    )
+
+    @property
+    def file_paths(self) -> Set[str]:
+        """Get set of all file paths in the application."""
+        return {file.path for file in self.files}
+
+    @property
+    def total_files(self) -> int:
+        """Get total number of files."""
+        return len(self.files)
+
+    @property
+    def total_lines(self) -> int:
+        """Get total lines of code across all files."""
+        return sum(len(file.content.splitlines()) for file in self.files)
+
+    def get_files_by_type(self, file_type: FileType) -> List[ExtractedFile]:
+        """Get all files of a specific type."""
+        return [file for file in self.files if file.file_type == file_type]
+
+    def get_file_by_path(self, path: str) -> Optional[ExtractedFile]:
+        """Get a specific file by its path."""
+        normalized_path = str(Path(path)).replace("\\", "/")
+        for file in self.files:
+            if file.path == normalized_path:
+                return file
+        return None
+
+
+class ApplicationGenerationResponse(BaseModel):
+    """Enhanced response that includes extracted application structure."""
+
+    raw_response: GenerationResponse = Field(description="Original LLM generation response")
+    extracted_application: Optional[ExtractedApplication] = Field(
+        default=None,
+        description="Extracted and structured application code"
+    )
+    parsing_success: bool = Field(description="Whether parsing was successful")
+    parsing_errors: List[str] = Field(
+        default_factory=list,
+        description="Errors encountered during parsing"
+    )
+    parser_used: str = Field(description="Name/version of parser used")
+
+    @property
+    def has_valid_application(self) -> bool:
+        """Check if a valid application was extracted."""
+        return (
+            self.parsing_success and
+            self.extracted_application is not None and
+            self.extracted_application.structure_valid and
+            self.extracted_application.total_files > 0
+        )
