@@ -32,10 +32,10 @@ class ApplicationTypeInfo:
     status: ApplicationStatus
     features: List[str]
     keywords: List[str]
-    supported_languages: List[str] = None
+    supported_languages: Optional[List[str]] = None
     plugin_class: Optional[str] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate application type info after initialization."""
         if not self.name:
             raise InvalidApplicationTypeError("Application type name cannot be empty")
@@ -61,7 +61,7 @@ class ApplicationTypeInfo:
 class ApplicationTypeRegistry:
     """Registry for managing application types."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the registry with built-in application types."""
         self._types: Dict[str, ApplicationTypeInfo] = {}
         self._initialize_builtin_types()
@@ -291,9 +291,10 @@ class ApplicationTypeRegistry:
         Returns:
             Set of supported programming languages
         """
-        languages = set()
+        languages: Set[str] = set()
         for app_type in self._types.values():
-            languages.update(app_type.supported_languages)
+            if app_type.supported_languages:
+                languages.update(app_type.supported_languages)
         return languages
 
 
