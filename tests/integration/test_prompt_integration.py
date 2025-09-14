@@ -5,19 +5,20 @@ Tests the integration between prompt engineering and plugin management
 systems to ensure context-aware prompting works end-to-end.
 """
 
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, AsyncMock
 
 from repodiff.core import Requirements
+from repodiff.llm.models import LLMConfig
 from repodiff.llm.prompt_engineering import (
+    ApplicationPromptStrategy,
+    EnhancedPrompt,
     OperationType,
-    PromptContext,
     PromptEngineer,
 )
 from repodiff.llm.service import OllamaLLMService
-from repodiff.llm.models import LLMConfig
 from repodiff.plugins.manager import PluginManager
-from repodiff.registry.registry import ApplicationTypeRegistry
 
 
 class TestPromptPluginIntegration:
@@ -28,12 +29,14 @@ class TestPromptPluginIntegration:
         """Create mock application type registry."""
         registry = Mock()
         registry.list_applications = Mock(return_value=["webapp", "cli", "library"])
-        registry.get_application_info = Mock(return_value={
-            "name": "webapp",
-            "description": "Web application",
-            "plugin_class": "WebApplicationPlugin",
-            "default_framework": "react"
-        })
+        registry.get_application_info = Mock(
+            return_value={
+                "name": "webapp",
+                "description": "Web application",
+                "plugin_class": "WebApplicationPlugin",
+                "default_framework": "react",
+            }
+        )
         return registry
 
     @pytest.fixture
@@ -42,7 +45,7 @@ class TestPromptPluginIntegration:
         return PluginManager(
             registry=mock_registry,
             cache_size=10,
-            auto_validate=False  # Skip validation for testing
+            auto_validate=False,  # Skip validation for testing
         )
 
     @pytest.fixture
@@ -54,20 +57,20 @@ class TestPromptPluginIntegration:
     def mock_llm_service(self):
         """Create mock LLM service."""
         config = LLMConfig(
-            base_url="http://localhost:11434",
-            default_model="codellama",
-            timeout=30
+            base_url="http://localhost:11434", default_model="codellama", timeout=30
         )
         service = Mock(spec=OllamaLLMService)
         service.config = config
         service.prompt_engineer = PromptEngineer()
-        service.get_supported_application_types.return_value = ["webapp", "cli", "library"]
+        service.get_supported_application_types.return_value = [
+            "webapp",
+            "cli",
+            "library",
+        ]
         return service
 
     def test_prompt_engineer_application_type_compatibility(
-        self,
-        prompt_engineer,
-        plugin_manager
+        self, prompt_engineer, plugin_manager
     ):
         """Test that prompt engineer supports same application types as plugins."""
         # Get application types from prompt engineer
@@ -88,20 +91,20 @@ class TestPromptPluginIntegration:
         # Create realistic requirements for a web app
         requirements = Requirements(
             text="Build a social media dashboard where users can view posts, "
-                 "create new posts, like and comment on posts, and manage their profile.",
+            "create new posts, like and comment on posts, and manage their profile.",
             application_type="webapp",
             features=[
                 "User authentication and profiles",
                 "Post creation and editing",
                 "Social interactions (likes, comments)",
                 "Real-time notifications",
-                "Responsive mobile design"
+                "Responsive mobile design",
             ],
             constraints=[
                 "Must support 1000+ concurrent users",
                 "Load time under 2 seconds",
-                "Mobile-first design approach"
-            ]
+                "Mobile-first design approach",
+            ],
         )
 
         # Create context for scaffolding
@@ -111,15 +114,15 @@ class TestPromptPluginIntegration:
             requirements=requirements,
             custom_context={
                 "target_audience": "social media users",
-                "complexity": "high"
-            }
+                "complexity": "high",
+            },
         )
 
         # Generate prompt
         prompt = prompt_engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            context=context
+            context=context,
         )
 
         # Verify context is properly integrated
@@ -136,15 +139,15 @@ class TestPromptPluginIntegration:
         """Test generating context-aware prompts for CLI applications."""
         requirements = Requirements(
             text="Build a file management CLI tool that can organize files by type, "
-                 "compress directories, and generate reports on disk usage.",
+            "compress directories, and generate reports on disk usage.",
             application_type="cli",
             features=[
                 "File organization by extension",
                 "Directory compression/decompression",
                 "Disk usage analysis and reporting",
                 "Configurable file filters",
-                "Batch operations support"
-            ]
+                "Batch operations support",
+            ],
         )
 
         context = prompt_engineer.create_context(
@@ -153,14 +156,14 @@ class TestPromptPluginIntegration:
             requirements=requirements,
             custom_context={
                 "target_os": ["Windows", "Linux", "macOS"],
-                "complexity": "medium"
-            }
+                "complexity": "medium",
+            },
         )
 
         prompt = prompt_engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="cli",
-            context=context
+            context=context,
         )
 
         # Verify CLI-specific context integration
@@ -175,13 +178,13 @@ class TestPromptPluginIntegration:
     def test_iterative_refinement_context(self, prompt_engineer):
         """Test context handling during iterative refinement."""
         # Start with initial code
-        initial_code = '''
+        initial_code = """
 def calculate_total(items):
     total = 0
     for item in items:
         total += item.price
     return total
-'''
+"""
 
         # First refinement iteration
         context_iteration_1 = prompt_engineer.create_context(
@@ -190,21 +193,24 @@ def calculate_total(items):
             existing_code=initial_code,
             errors=["Missing type hints", "No error handling for None values"],
             iteration_count=1,
-            custom_context={"focus": "type_safety"}
+            custom_context={"focus": "type_safety"},
         )
 
         prompt_1 = prompt_engineer.generate_prompt(
             operation_type=OperationType.CODE_REFINEMENT,
             application_type="library",
-            context=context_iteration_1
+            context=context_iteration_1,
         )
 
         # Verify first iteration context
-        assert "iteration #1" in prompt_1.user_prompt or "Missing type hints" in prompt_1.user_prompt
+        assert (
+            "iteration #1" in prompt_1.user_prompt
+            or "Missing type hints" in prompt_1.user_prompt
+        )
         assert initial_code.strip() in prompt_1.user_prompt
 
         # Second refinement iteration with improved code
-        improved_code = '''
+        improved_code = """
 from typing import List, Optional
 
 def calculate_total(items: List[Item]) -> float:
@@ -216,7 +222,7 @@ def calculate_total(items: List[Item]) -> float:
         if item is not None and hasattr(item, 'price'):
             total += item.price
     return total
-'''
+"""
 
         context_iteration_2 = prompt_engineer.create_context(
             operation_type=OperationType.CODE_REFINEMENT,
@@ -224,13 +230,13 @@ def calculate_total(items: List[Item]) -> float:
             existing_code=improved_code,
             errors=["Missing Item class definition", "Could optimize with sum()"],
             iteration_count=2,
-            custom_context={"focus": "optimization"}
+            custom_context={"focus": "optimization"},
         )
 
         prompt_2 = prompt_engineer.generate_prompt(
             operation_type=OperationType.CODE_REFINEMENT,
             application_type="library",
-            context=context_iteration_2
+            context=context_iteration_2,
         )
 
         # Verify iteration progression
@@ -241,7 +247,7 @@ def calculate_total(items: List[Item]) -> float:
     def test_error_fixing_with_application_context(self, prompt_engineer):
         """Test error fixing prompts with application-specific context."""
         # Web application error scenario
-        broken_react_code = '''
+        broken_react_code = """
 import React, { useState } from 'react';
 
 function TodoList() {
@@ -272,13 +278,13 @@ function TodoList() {
 }
 
 export default TodoList;
-'''
+"""
 
         errors = [
             "React Hook useEffect missing dependency array",
             "Missing PropTypes validation",
             "Accessibility issues: missing ARIA labels",
-            "No error boundary for failed todo operations"
+            "No error boundary for failed todo operations",
         ]
 
         context = prompt_engineer.create_context(
@@ -289,19 +295,22 @@ export default TodoList;
             custom_context={
                 "framework": "react",
                 "accessibility_required": True,
-                "error_handling_level": "comprehensive"
-            }
+                "error_handling_level": "comprehensive",
+            },
         )
 
         prompt = prompt_engineer.generate_prompt(
             operation_type=OperationType.ERROR_FIXING,
             application_type="webapp",
-            context=context
+            context=context,
         )
 
         # Verify web-specific error fixing approach
         assert "web developer debugging" in prompt.system_prompt
-        assert "React component" in prompt.system_prompt or "Frontend:" in prompt.system_prompt
+        assert (
+            "React component" in prompt.system_prompt
+            or "Frontend:" in prompt.system_prompt
+        )
         assert "useEffect missing" in prompt.user_prompt
         assert "ARIA labels" in prompt.user_prompt
         assert broken_react_code.strip() in prompt.user_prompt
@@ -311,33 +320,33 @@ export default TodoList;
         # Test same requirements analyzed for different application types
         base_requirements = Requirements(
             text="Create a system to track and manage inventory for a small retail business. "
-                 "Need to handle products, suppliers, stock levels, and sales tracking."
+            "Need to handle products, suppliers, stock levels, and sales tracking."
         )
 
         # Analyze as web application
         webapp_context = prompt_engineer.create_context(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="webapp",
-            requirements=base_requirements
+            requirements=base_requirements,
         )
 
         webapp_prompt = prompt_engineer.generate_prompt(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="webapp",
-            context=webapp_context
+            context=webapp_context,
         )
 
         # Analyze as CLI application
         cli_context = prompt_engineer.create_context(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="cli",
-            requirements=base_requirements
+            requirements=base_requirements,
         )
 
         cli_prompt = prompt_engineer.generate_prompt(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="cli",
-            context=cli_context
+            context=cli_context,
         )
 
         # Both should contain the core requirements
@@ -367,8 +376,6 @@ export default TodoList;
         assert "library" in initial_types
 
         # Create a custom strategy for mobile apps
-        from repodiff.llm.prompt_engineering import ApplicationPromptStrategy, EnhancedPrompt
-
         class MobileAppPromptStrategy(ApplicationPromptStrategy):
             @property
             def application_type(self) -> str:
@@ -378,21 +385,21 @@ export default TodoList;
                 return EnhancedPrompt(
                     system_prompt="You are a mobile app developer.",
                     user_prompt="Create a mobile application scaffold.",
-                    temperature=0.2
+                    temperature=0.2,
                 )
 
             def generate_refinement_prompt(self, context) -> EnhancedPrompt:
                 return EnhancedPrompt(
                     system_prompt="You are improving a mobile app.",
                     user_prompt="Refine this mobile application code.",
-                    temperature=0.1
+                    temperature=0.1,
                 )
 
             def generate_error_fixing_prompt(self, context) -> EnhancedPrompt:
                 return EnhancedPrompt(
                     system_prompt="You are debugging a mobile app.",
                     user_prompt="Fix these mobile application errors.",
-                    temperature=0.1
+                    temperature=0.1,
                 )
 
             def generate_requirements_analysis_prompt(self, context) -> EnhancedPrompt:
@@ -400,7 +407,7 @@ export default TodoList;
                     system_prompt="You are a mobile app analyst.",
                     user_prompt="Analyze these mobile app requirements.",
                     temperature=0.3,
-                    format_instruction="json"
+                    format_instruction="json",
                 )
 
         # Register the new strategy
@@ -414,8 +421,7 @@ export default TodoList;
 
         # Test using the new strategy
         mobile_prompt = prompt_engineer.generate_prompt(
-            operation_type=OperationType.SCAFFOLD_GENERATION,
-            application_type="mobile"
+            operation_type=OperationType.SCAFFOLD_GENERATION, application_type="mobile"
         )
 
         assert "mobile app developer" in mobile_prompt.system_prompt
@@ -432,30 +438,35 @@ class TestEndToEndPromptWorkflow:
         # Step 1: Requirements Analysis
         requirements = Requirements(
             text="Build an e-commerce platform with product catalog, shopping cart, "
-                 "user accounts, payment processing, and order management.",
-            features=["Product browsing", "Shopping cart", "User authentication",
-                     "Payment integration", "Order tracking"],
-            constraints=["PCI compliance", "Mobile responsive", "High availability"]
+            "user accounts, payment processing, and order management.",
+            features=[
+                "Product browsing",
+                "Shopping cart",
+                "User authentication",
+                "Payment integration",
+                "Order tracking",
+            ],
+            constraints=["PCI compliance", "Mobile responsive", "High availability"],
         )
 
         # Analyze requirements
         analysis_context = engineer.create_context(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="webapp",
-            requirements=requirements
+            requirements=requirements,
         )
 
         analysis_prompt = engineer.generate_prompt(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="webapp",
-            context=analysis_context
+            context=analysis_context,
         )
 
         # Step 2: Architecture Design
         architecture_prompt = engineer.generate_prompt(
             operation_type=OperationType.ARCHITECTURE_DESIGN,
             application_type="webapp",
-            context=analysis_context
+            context=analysis_context,
         )
 
         # Step 3: Initial Scaffolding
@@ -463,13 +474,13 @@ class TestEndToEndPromptWorkflow:
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
             requirements=requirements,
-            custom_context={"complexity": "high", "security_level": "high"}
+            custom_context={"complexity": "high", "security_level": "high"},
         )
 
         scaffold_prompt = engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            context=scaffold_context
+            context=scaffold_context,
         )
 
         # Step 4: Refinement Iteration
@@ -480,13 +491,13 @@ class TestEndToEndPromptWorkflow:
             requirements=requirements,
             existing_code=initial_code,
             iteration_count=1,
-            custom_context={"focus": "security_improvements"}
+            custom_context={"focus": "security_improvements"},
         )
 
         refinement_prompt = engineer.generate_prompt(
             operation_type=OperationType.CODE_REFINEMENT,
             application_type="webapp",
-            context=refinement_context
+            context=refinement_context,
         )
 
         # Step 5: Error Fixing
@@ -494,21 +505,26 @@ class TestEndToEndPromptWorkflow:
             operation_type=OperationType.ERROR_FIXING,
             application_type="webapp",
             existing_code=initial_code,
-            errors=["SQL injection vulnerability", "Missing CSRF protection",
-                   "Insecure password storage"],
-            custom_context={"security_focus": True}
+            errors=[
+                "SQL injection vulnerability",
+                "Missing CSRF protection",
+                "Insecure password storage",
+            ],
+            custom_context={"security_focus": True},
         )
 
         error_fixing_prompt = engineer.generate_prompt(
             operation_type=OperationType.ERROR_FIXING,
             application_type="webapp",
-            context=error_fixing_context
+            context=error_fixing_context,
         )
 
         # Verify workflow progression
         # Analysis should be thorough
         assert "e-commerce platform" in analysis_prompt.user_prompt
-        assert "payment processing" in analysis_prompt.user_prompt  # This is in the requirements text
+        assert (
+            "payment processing" in analysis_prompt.user_prompt
+        )  # This is in the requirements text
         assert analysis_prompt.format_instruction == "json"
 
         # Architecture should be structured
@@ -521,7 +537,10 @@ class TestEndToEndPromptWorkflow:
         assert "e-commerce platform" in scaffold_prompt.user_prompt
 
         # Refinement should build on previous work
-        assert "improving" in refinement_prompt.system_prompt or "web developer" in refinement_prompt.system_prompt
+        assert (
+            "improving" in refinement_prompt.system_prompt
+            or "web developer" in refinement_prompt.system_prompt
+        )
         assert refinement_context.iteration_count == 1  # Verify iteration tracking
 
         # Error fixing should be targeted
@@ -530,8 +549,13 @@ class TestEndToEndPromptWorkflow:
         assert "CSRF protection" in error_fixing_prompt.user_prompt
 
         # All prompts should maintain webapp context
-        for prompt in [analysis_prompt, architecture_prompt, scaffold_prompt,
-                      refinement_prompt, error_fixing_prompt]:
+        for prompt in [
+            analysis_prompt,
+            architecture_prompt,
+            scaffold_prompt,
+            refinement_prompt,
+            error_fixing_prompt,
+        ]:
             # Each prompt should be substantial
             assert len(prompt.system_prompt) > 50
             assert len(prompt.user_prompt) > 50

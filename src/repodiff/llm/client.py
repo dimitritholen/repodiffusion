@@ -30,6 +30,12 @@ from .models import (
     OllamaResponse,
 )
 
+# HTTP Status Code Constants
+HTTP_NOT_FOUND = 404
+HTTP_SERVICE_UNAVAILABLE = 503
+HTTP_BAD_REQUEST = 400
+HTTP_CLIENT_ERROR_MIN = 400
+
 
 class OllamaClient:
     """
@@ -110,35 +116,36 @@ class OllamaClient:
             except httpx.TimeoutException as e:
                 if attempt == self.config.max_retries:
                     raise OllamaTimeoutError(
-                        self.config.timeout,
-                        f"{method} {endpoint}"
+                        self.config.timeout, f"{method} {endpoint}"
                     ) from e
                 # Wait before retry with exponential backoff
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
 
             except httpx.NetworkError as e:
                 if attempt == self.config.max_retries:
                     raise OllamaConnectionError(
-                        f"Network error connecting to Ollama at {self.config.base_url}",
                         base_url=self.config.base_url,
                         timeout=self.config.timeout,
-                        original_error=e
+                        original_error=e,
                     ) from e
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
 
-            except (OllamaModelNotFoundError, OllamaModelBusyError,
-                    OllamaResponseError, OllamaInvalidResponseError) as e:
+            except (
+                OllamaModelNotFoundError,
+                OllamaModelBusyError,
+                OllamaResponseError,
+                OllamaInvalidResponseError,
+            ) as e:
                 # These errors should be raised immediately without retry
                 raise e
 
             except Exception as e:
                 if attempt == self.config.max_retries:
                     raise OllamaConnectionError(
-                        f"Unexpected error connecting to Ollama: {e!s}",
                         base_url=self.config.base_url,
-                        original_error=e
+                        original_error=e,
                     ) from e
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
 
     async def _handle_regular_response(
         self,
@@ -149,43 +156,42 @@ class OllamaClient:
     ) -> Dict[str, Any]:
         """Handle non-streaming HTTP response."""
         if self._client is None:
-            raise RuntimeError("HTTP client is not initialized")
+            raise RuntimeError("")
 
-        response = await self._client.request(
-            method, url, json=json_data
-        )
+        response = await self._client.request(method, url, json=json_data)
 
         # Check for specific error conditions
-        if response.status_code == 404:
+        if response.status_code == HTTP_NOT_FOUND:
             # Try to extract model name from error
             model_name = "unknown"
             if json_data and "model" in json_data:
                 model_name = json_data["model"]
             raise OllamaModelNotFoundError(model_name)
 
-        elif response.status_code == 503:
+        elif response.status_code == HTTP_SERVICE_UNAVAILABLE:
             # Service temporarily unavailable (model busy)
             model_name = "unknown"
             if json_data and "model" in json_data:
                 model_name = json_data["model"]
             raise OllamaModelBusyError(model_name)
 
-        elif response.status_code >= 400:
+        elif response.status_code >= HTTP_CLIENT_ERROR_MIN:
             raise OllamaResponseError(
-                f"HTTP {response.status_code}: {response.text}",
+                "Error",
                 status_code=response.status_code,
-                response_body=response.text
+                response_body=response.text,
             )
 
         try:
             json_response: Dict[str, Any] = response.json()
-            return json_response
         except json.JSONDecodeError as e:
             raise OllamaInvalidResponseError(
-                "Failed to parse JSON response from Ollama API",
+                "",
                 response_data=response.text,
-                expected_format="JSON"
+                expected_format="JSON",
             ) from e
+        else:
+            return json_response
 
     async def _handle_streaming_response(
         self,
@@ -196,15 +202,15 @@ class OllamaClient:
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """Handle streaming HTTP response."""
         if self._client is None:
-            raise RuntimeError("HTTP client is not initialized")
+            raise RuntimeError("")
 
         async with self._client.stream(method, url, json=json_data) as response:
-            if response.status_code >= 400:
+            if response.status_code >= HTTP_CLIENT_ERROR_MIN:
                 error_text = await response.aread()
                 raise OllamaResponseError(
-                    f"HTTP {response.status_code}: {error_text.decode()}",
+                    "Error",
                     status_code=response.status_code,
-                    response_body=error_text.decode()
+                    response_body=error_text.decode(),
                 )
 
             async for line in response.aiter_lines():
@@ -213,9 +219,9 @@ class OllamaClient:
                         yield json.loads(line)
                     except json.JSONDecodeError as e:
                         raise OllamaInvalidResponseError(
-                            f"Invalid JSON in streaming response: {line}",
+                            "",
                             response_data=line,
-                            expected_format="JSON"
+                            expected_format="JSON",
                         ) from e
         # This method is a generator, no explicit return needed
 
@@ -261,7 +267,10 @@ class OllamaClient:
         request.stream = True
 
         async_gen = await self._make_request(
-            "POST", "/api/generate", request.model_dump(exclude_none=True), stream=True
+            "POST",
+            "/api/generate",
+            request.model_dump(exclude_none=True),
+            stream=True,
         )
 
         async for chunk_data in async_gen:

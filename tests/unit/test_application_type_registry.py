@@ -5,13 +5,14 @@ Tests for application type registry.
 import pytest
 
 from repodiff.registry import (
-    ApplicationTypeInfo,
-    ApplicationTypeRegistry,
     ApplicationStatus,
     ApplicationTypeAlreadyRegisteredError,
+    ApplicationTypeInfo,
     ApplicationTypeNotFoundError,
+    ApplicationTypeRegistry,
     InvalidApplicationTypeError,
 )
+from repodiff.registry.registry import get_registry
 
 
 class TestApplicationTypeInfo:
@@ -25,7 +26,7 @@ class TestApplicationTypeInfo:
             description="A test application type",
             status=ApplicationStatus.AVAILABLE,
             features=["feature1", "feature2"],
-            keywords=["test", "example"]
+            keywords=["test", "example"],
         )
 
         assert app_info.name == "test_app"
@@ -44,7 +45,7 @@ class TestApplicationTypeInfo:
             description="Web application",
             status=ApplicationStatus.AVAILABLE,
             features=[],
-            keywords=[]
+            keywords=[],
         )
 
         assert app_info.display_name == "Webapp"
@@ -57,7 +58,7 @@ class TestApplicationTypeInfo:
             description="Test application",
             status=ApplicationStatus.AVAILABLE,
             features=[],
-            keywords=["TEST", "Example", "KEYWORD"]
+            keywords=["TEST", "Example", "KEYWORD"],
         )
 
         assert app_info.keywords == ["test", "example", "keyword"]
@@ -71,31 +72,35 @@ class TestApplicationTypeInfo:
                 description="Test application",
                 status=ApplicationStatus.AVAILABLE,
                 features=[],
-                keywords=[]
+                keywords=[],
             )
 
     def test_invalid_name_with_special_chars(self):
         """Test that name with invalid characters raises error."""
-        with pytest.raises(InvalidApplicationTypeError, match="must contain only alphanumeric"):
+        with pytest.raises(
+            InvalidApplicationTypeError, match="must contain only alphanumeric"
+        ):
             ApplicationTypeInfo(
                 name="test-app",
                 display_name="Test",
                 description="Test application",
                 status=ApplicationStatus.AVAILABLE,
                 features=[],
-                keywords=[]
+                keywords=[],
             )
 
     def test_invalid_empty_description(self):
         """Test that empty description raises InvalidApplicationTypeError."""
-        with pytest.raises(InvalidApplicationTypeError, match="description cannot be empty"):
+        with pytest.raises(
+            InvalidApplicationTypeError, match="description cannot be empty"
+        ):
             ApplicationTypeInfo(
                 name="test_app",
                 display_name="Test App",
                 description="",
                 status=ApplicationStatus.AVAILABLE,
                 features=[],
-                keywords=[]
+                keywords=[],
             )
 
 
@@ -129,7 +134,9 @@ class TestApplicationTypeRegistry:
 
     def test_get_nonexistent_application_type_raises_error(self):
         """Test that getting non-existent type raises ApplicationTypeNotFoundError."""
-        with pytest.raises(ApplicationTypeNotFoundError, match="nonexistent.*not found"):
+        with pytest.raises(
+            ApplicationTypeNotFoundError, match="nonexistent.*not found"
+        ):
             self.registry.get("nonexistent")
 
     def test_register_new_application_type(self):
@@ -140,7 +147,7 @@ class TestApplicationTypeRegistry:
             description="Custom application type",
             status=ApplicationStatus.EXPERIMENTAL,
             features=["custom feature"],
-            keywords=["custom"]
+            keywords=["custom"],
         )
 
         self.registry.register(new_type)
@@ -152,14 +159,16 @@ class TestApplicationTypeRegistry:
 
     def test_register_duplicate_type_raises_error(self):
         """Test that registering duplicate type raises error."""
-        with pytest.raises(ApplicationTypeAlreadyRegisteredError, match="already registered"):
+        with pytest.raises(
+            ApplicationTypeAlreadyRegisteredError, match="already registered"
+        ):
             duplicate = ApplicationTypeInfo(
                 name="webapp",
                 display_name="Duplicate",
                 description="Duplicate type",
                 status=ApplicationStatus.AVAILABLE,
                 features=[],
-                keywords=[]
+                keywords=[],
             )
             self.registry.register(duplicate)
 
@@ -172,7 +181,7 @@ class TestApplicationTypeRegistry:
             description="Temporary type",
             status=ApplicationStatus.EXPERIMENTAL,
             features=[],
-            keywords=[]
+            keywords=[],
         )
         self.registry.register(custom_type)
 
@@ -187,7 +196,9 @@ class TestApplicationTypeRegistry:
 
     def test_unregister_nonexistent_type_raises_error(self):
         """Test that unregistering non-existent type raises error."""
-        with pytest.raises(ApplicationTypeNotFoundError, match="nonexistent.*not found"):
+        with pytest.raises(
+            ApplicationTypeNotFoundError, match="nonexistent.*not found"
+        ):
             self.registry.unregister("nonexistent")
 
     def test_list_all_returns_sorted_list(self):
@@ -327,7 +338,6 @@ class TestGlobalRegistry:
 
     def test_get_registry_returns_singleton(self):
         """Test that get_registry returns the same instance."""
-        from repodiff.registry.registry import get_registry
 
         registry1 = get_registry()
         registry2 = get_registry()
@@ -336,7 +346,6 @@ class TestGlobalRegistry:
 
     def test_global_registry_has_builtin_types(self):
         """Test that global registry has built-in types."""
-        from repodiff.registry.registry import get_registry
 
         registry = get_registry()
         all_types = registry.list_all()

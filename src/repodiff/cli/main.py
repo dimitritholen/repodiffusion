@@ -10,9 +10,14 @@ from typing import Optional
 import click
 
 from repodiff import __version__
-from repodiff.registry import get_registry
+from repodiff.registry import ApplicationStatus, get_registry
 from repodiff.requirements.exceptions import RequirementsParsingError
 from repodiff.requirements.service import RequirementsAnalysisService
+
+# Constants for display limits and thresholds
+CONFIDENCE_THRESHOLD = 0.6  # Minimum confidence to show type detection warning
+MAX_FEATURES_DISPLAY = 5  # Maximum features to show before truncating
+MAX_KEYWORDS_DISPLAY = 10  # Maximum keywords to show before truncating
 
 
 def setup_logging(verbose: bool) -> None:
@@ -33,7 +38,8 @@ def cli(ctx: click.Context, verbose: bool) -> None:
     """
     Repo Diffusion - Local-First Application Generation System.
 
-    Generate complete, working applications from Product Requirements Documents (PRDs)
+    Generate complete, working applications from Product Requirements
+    Documents (PRDs)
     through iterative AI-driven refinement using oracle validation.
     """
     ctx.ensure_object(dict)
@@ -92,7 +98,8 @@ def generate(
     # Validate requirements file
     if not requirements_file.exists():
         click.echo(
-            f"Error: Requirements file '{requirements_file}' does not exist.", err=True
+            f"Error: Requirements file '{requirements_file}' does not exist.",
+            err=True,
         )
         sys.exit(1)
 
@@ -116,7 +123,7 @@ def generate(
 
     try:
         # Read and analyze requirements file
-        prd_content = requirements_file.read_text(encoding='utf-8')
+        prd_content = requirements_file.read_text(encoding="utf-8")
         if verbose:
             logger.info("Analyzing requirements document...")
 
@@ -131,15 +138,28 @@ def generate(
             click.echo(f"Application type: {app_type} (explicit)")
 
             # Validate that explicit type matches detected type reasonably
-            if requirements.application_type and requirements.application_type != app_type:
-                type_scores = requirements_service.get_application_type_scores(prd_content)
-                detected_confidence = next(
-                    (score.confidence for score in type_scores if score.app_type == requirements.application_type),
-                    0.0
+            if (
+                requirements.application_type
+                and requirements.application_type != app_type
+            ):
+                type_scores = requirements_service.get_application_type_scores(
+                    prd_content
                 )
-                if detected_confidence > 0.6:
-                    click.echo(f"Note: Auto-detected type '{requirements.application_type}' "
-                             f"(confidence: {detected_confidence:.2f}) differs from specified type")
+                detected_confidence = next(
+                    (
+                        score.confidence
+                        for score in type_scores
+                        if score.app_type == requirements.application_type
+                    ),
+                    0.0,
+                )
+                if detected_confidence > CONFIDENCE_THRESHOLD:
+                    click.echo(
+                        f"Note: Auto-detected type "
+                        f"'{requirements.application_type}' "
+                        f"(confidence: {detected_confidence:.2f}) differs from "
+                        "specified type"
+                    )
         # Auto-detect application type
         elif requirements.application_type:
             final_app_type = requirements.application_type
@@ -151,7 +171,10 @@ def generate(
             top_score = type_scores[0] if type_scores else None
             if top_score:
                 confidence_text = f" (confidence: {top_score.confidence:.2f})"
-                click.echo(f"Application type: {final_app_type} (auto-detected{confidence_text})")
+                click.echo(
+                    f"Application type: {final_app_type} "
+                    f"(auto-detected{confidence_text})"
+                )
 
                 if verbose and len(type_scores) > 1:
                     click.echo("Other possible types:")
@@ -160,7 +183,10 @@ def generate(
             else:
                 click.echo(f"Application type: {final_app_type} (auto-detected)")
         else:
-            click.echo("Warning: Could not determine application type from requirements", err=True)
+            click.echo(
+                "Warning: Could not determine application type from " "requirements",
+                err=True,
+            )
             if not dry_run:
                 click.echo("Consider using --type to specify explicitly", err=True)
                 return
@@ -173,14 +199,18 @@ def generate(
 
             if requirements.features:
                 click.echo("Key features:")
-                for feature in requirements.features[:5]:  # Show first 5
+                for feature in requirements.features[:MAX_FEATURES_DISPLAY]:
                     click.echo(f"  - {feature}")
-                if len(requirements.features) > 5:
-                    click.echo(f"  ... and {len(requirements.features) - 5} more")
+                if len(requirements.features) > MAX_FEATURES_DISPLAY:
+                    remaining_count = len(requirements.features) - MAX_FEATURES_DISPLAY
+                    click.echo(f"  ... and {remaining_count} more")
 
         # Prepare for generation
         if dry_run:
-            click.echo(f"\n[DRY RUN] Would generate {final_app_type} application at: {output}")
+            click.echo(
+                f"\n[DRY RUN] Would generate {final_app_type} application at: "
+                f"{output}"
+            )
             click.echo("[OK] Requirements analysis complete")
             return
 
@@ -192,7 +222,7 @@ def generate(
     except RequirementsParsingError as e:
         click.echo(f"Error parsing requirements: {e}", err=True)
         if verbose:
-            logger.error(f"Requirements parsing failed: {e}")
+            logger.exception("Requirements parsing failed")
         sys.exit(1)
     except Exception as e:
         click.echo(f"Unexpected error during analysis: {e}", err=True)
@@ -262,8 +292,11 @@ def refine(
 
 @cli.command()
 @click.option("--verbose", "-v", is_flag=True, help="Show detailed plugin information")
-@click.option("--status", type=click.Choice(["available", "planned", "experimental", "deprecated", "future"]),
-              help="Filter by plugin status")
+@click.option(
+    "--status",
+    type=click.Choice(["available", "planned", "experimental", "deprecated", "future"]),
+    help="Filter by plugin status",
+)
 @click.pass_context
 def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> None:
     """List available application type plugins."""
@@ -278,7 +311,6 @@ def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> 
 
     # Get application types from registry
     if status:
-        from repodiff.registry import ApplicationStatus
         status_enum = ApplicationStatus(status)
         app_types = registry.list_by_status(status_enum)
     else:
@@ -303,7 +335,7 @@ def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> 
             "planned": "[PLANNED]",
             "experimental": "[EXPERIMENTAL]",
             "deprecated": "[DEPRECATED]",
-            "future": "[FUTURE]"
+            "future": "[FUTURE]",
         }.get(app_type.status.value, "[UNKNOWN]")
 
         click.echo(f"  {status_symbol} {app_type.name:<12} - {app_type.description}")
@@ -317,17 +349,19 @@ def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> 
                 click.echo(f"    Languages: {languages}")
 
             if app_type.keywords:
-                keywords = ", ".join(app_type.keywords[:10])  # Show first 10 keywords
-                if len(app_type.keywords) > 10:
-                    keywords += f" (+{len(app_type.keywords) - 10} more)"
+                keywords = ", ".join(app_type.keywords[:MAX_KEYWORDS_DISPLAY])
+                if len(app_type.keywords) > MAX_KEYWORDS_DISPLAY:
+                    extra_count = len(app_type.keywords) - MAX_KEYWORDS_DISPLAY
+                    keywords += f" (+{extra_count} more)"
                 click.echo(f"    Keywords: {keywords}")
 
             if app_type.features:
                 click.echo("    Features:")
-                for feature in app_type.features[:5]:  # Show first 5 features
+                for feature in app_type.features[:MAX_FEATURES_DISPLAY]:
                     click.echo(f"      - {feature}")
-                if len(app_type.features) > 5:
-                    click.echo(f"      ... and {len(app_type.features) - 5} more")
+                if len(app_type.features) > MAX_FEATURES_DISPLAY:
+                    remaining_features = len(app_type.features) - MAX_FEATURES_DISPLAY
+                    click.echo(f"      ... and {remaining_features} more")
 
             if app_type.plugin_class:
                 click.echo(f"    Plugin Class: {app_type.plugin_class}")
@@ -337,13 +371,18 @@ def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> 
     if not show_verbose:
         click.echo()
         click.echo("Use --verbose for detailed plugin information")
-        click.echo("Use --status to filter by status (available, planned, experimental, deprecated, future)")
+        click.echo(
+            "Use --status to filter by status (available, planned, "
+            "experimental, deprecated, future)"
+        )
 
     # Show summary
     if show_verbose:
         total_count = len(registry.list_all())
         if status:
-            click.echo(f"Showing {len(app_types)} of {total_count} total application types")
+            click.echo(
+                f"Showing {len(app_types)} of {total_count} total application " f"types"
+            )
         else:
             click.echo(f"Total application types: {total_count}")
 

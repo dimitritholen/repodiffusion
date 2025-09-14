@@ -33,7 +33,7 @@ class PluginManager:
         self,
         registry: ApplicationTypeRegistry,
         cache_size: int = 50,
-        auto_validate: bool = True
+        auto_validate: bool = True,
     ) -> None:
         """
         Initialize plugin manager with registry and configuration.
@@ -65,10 +65,12 @@ class PluginManager:
             "plugins_failed": 0,
             "validations_performed": 0,
             "cache_hits": 0,
-            "cache_misses": 0
+            "cache_misses": 0,
         }
 
-        logger.info(f"Initialized PluginManager with cache_size={cache_size}, auto_validate={auto_validate}")
+        logger.info(
+            f"Initialized PluginManager with cache_size={cache_size}, auto_validate={auto_validate}"
+        )
 
     def discover_plugins(self, directories: Optional[List[Path]] = None) -> int:
         """
@@ -106,28 +108,29 @@ class PluginManager:
             # Discover from directories if provided
             if directories:
                 try:
-                    directory_plugins = self.discovery.discover_from_directories(directories)
+                    directory_plugins = self.discovery.discover_from_directories(
+                        directories
+                    )
                     for plugin_info in directory_plugins:
                         # Registry plugins take precedence over directory plugins
                         if plugin_info.app_type not in self._discovered_plugins:
                             self._discovered_plugins[plugin_info.app_type] = plugin_info
                             discovered_count += 1
 
-                    logger.info(f"Discovered {len(directory_plugins)} plugins from directories")
+                    logger.info(
+                        f"Discovered {len(directory_plugins)} plugins from directories"
+                    )
 
                 except Exception as e:
                     logger.warning(f"Directory discovery failed: {e}")
 
+        except Exception as e:
+            logger.exception("Plugin discovery failed")
+            raise PluginManagerError("") from e
+        else:
             self._stats["discoveries_performed"] += 1
             logger.info(f"Plugin discovery completed: {discovered_count} plugins found")
-
             return discovered_count
-
-        except Exception as e:
-            logger.error(f"Plugin discovery failed: {e}")
-            raise PluginManagerError(
-                f"Plugin discovery failed: {e}"
-            ) from e
 
     def get_plugin(self, app_type: str) -> ApplicationPlugin:
         """
@@ -156,8 +159,8 @@ class PluginManager:
             # Check if plugin is known but failed previously
             if app_type in self._failed_plugins:
                 raise PluginNotFoundError(
-                    f"Plugin '{app_type}' previously failed to load",
-                    available_plugins=self.list_available_plugins()
+                    "",
+                    available_plugins=self.list_available_plugins(),
                 )
 
             # Check if plugin is discovered
@@ -169,8 +172,8 @@ class PluginManager:
 
                 if app_type not in self._discovered_plugins:
                     raise PluginNotFoundError(
-                        f"Plugin '{app_type}' not found",
-                        available_plugins=self.list_available_plugins()
+                        "",
+                        available_plugins=self.list_available_plugins(),
                     )
 
             # Load the plugin
@@ -184,7 +187,9 @@ class PluginManager:
 
                 # Validate plugin if auto-validation is enabled
                 if self.auto_validate:
-                    validation_result = self.validator.validate_comprehensive(plugin, app_type)
+                    validation_result = self.validator.validate_comprehensive(
+                        plugin, app_type
+                    )
                     self._validation_results[app_type] = validation_result
                     self._stats["validations_performed"] += 1
 
@@ -200,23 +205,23 @@ class PluginManager:
                 # Cache the plugin
                 self.cache.cache_plugin(app_type, plugin)
 
-                logger.info(f"Successfully loaded and cached plugin: {app_type}")
-                return plugin
-
             except Exception as e:
                 self._failed_plugins.add(app_type)
                 self._stats["plugins_failed"] += 1
-                logger.error(f"Failed to load plugin {app_type}: {e}")
+                logger.exception(f"Failed to load plugin {app_type}")
                 raise PluginManagerError(
-                    f"Failed to load plugin '{app_type}': {e}"
+                    ""
                 ) from e
+            else:
+                logger.info(f"Successfully loaded and cached plugin: {app_type}")
+                return plugin
 
         except (PluginNotFoundError, PluginManagerError):
             raise
         except Exception as e:
-            logger.error(f"Unexpected error getting plugin {app_type}: {e}")
+            logger.exception(f"Unexpected error getting plugin {app_type}")
             raise PluginManagerError(
-                f"Unexpected error getting plugin '{app_type}': {e}"
+                ""
             ) from e
 
     def list_available_plugins(self) -> List[str]:
@@ -275,13 +280,13 @@ class PluginManager:
                 f"{'PASSED' if validation_result.is_valid else 'FAILED'}"
             )
 
-            return validation_result
-
         except Exception as e:
-            logger.error(f"Plugin validation failed for {app_type}: {e}")
+            logger.exception(f"Plugin validation failed for {app_type}")
             raise PluginManagerError(
-                f"Plugin validation failed for '{app_type}': {e}"
+                ""
             ) from e
+        else:
+            return validation_result
 
     def get_validation_result(self, app_type: str) -> Optional[PluginValidationResult]:
         """
@@ -319,16 +324,16 @@ class PluginManager:
             self._validation_results.pop(app_type, None)
 
             # Reload the plugin
-            plugin = self.get_plugin(app_type)
-
-            logger.info(f"Successfully reloaded plugin: {app_type}")
-            return True
+            self.get_plugin(app_type)
 
         except Exception as e:
-            logger.error(f"Failed to reload plugin {app_type}: {e}")
+            logger.exception(f"Failed to reload plugin {app_type}")
             raise PluginManagerError(
-                f"Failed to reload plugin '{app_type}': {e}"
+                ""
             ) from e
+        else:
+            logger.info(f"Successfully reloaded plugin: {app_type}")
+            return True
 
     def health_check(self) -> Dict[str, Any]:
         """
@@ -348,7 +353,7 @@ class PluginManager:
                 "failed_plugins": len(self._failed_plugins),
                 "cached_plugins": self.cache.get_cache_size(),
                 "validation_results": len(self._validation_results),
-                "manager_stats": dict(self._stats)
+                "manager_stats": dict(self._stats),
             }
 
             # Component health
@@ -356,7 +361,7 @@ class PluginManager:
                 "discovery": self.discovery.get_discovery_stats(),
                 "loader": self.loader.get_load_stats(),
                 "validator": self.validator.get_validation_stats(),
-                "cache": self.cache.get_cache_stats()
+                "cache": self.cache.get_cache_stats(),
             }
 
             # Plugin-specific health
@@ -367,7 +372,7 @@ class PluginManager:
                     "loaded": app_type in self._loaded_plugins,
                     "failed": app_type in self._failed_plugins,
                     "cached": self.cache.is_cached(app_type),
-                    "validated": app_type in self._validation_results
+                    "validated": app_type in self._validation_results,
                 }
 
                 if app_type in self._validation_results:
@@ -378,7 +383,7 @@ class PluginManager:
                         "functionality_test": validation.functionality_test,
                         "metadata_consistency": validation.metadata_consistency,
                         "errors": len(validation.errors),
-                        "warnings": len(validation.warnings)
+                        "warnings": len(validation.warnings),
                     }
 
                 plugin_health[app_type] = plugin_status
@@ -388,20 +393,22 @@ class PluginManager:
             # Overall health determination
             if self._failed_plugins:
                 health_info["status"] = "degraded"
-                health_info["issues"] = [f"Failed plugins: {list(self._failed_plugins)}"]
-
-            logger.debug("Plugin system health check completed")
-            return health_info
+                health_info["issues"] = [
+                    f"Failed plugins: {list(self._failed_plugins)}"
+                ]
 
         except Exception as e:
-            logger.error(f"Health check failed: {e}")
+            logger.exception("Health check failed")
             return {
                 "status": "unhealthy",
                 "error": str(e),
                 "discovered_plugins": len(self._discovered_plugins),
                 "loaded_plugins": len(self._loaded_plugins),
-                "failed_plugins": len(self._failed_plugins)
+                "failed_plugins": len(self._failed_plugins),
             }
+        else:
+            logger.debug("Plugin system health check completed")
+            return health_info
 
     def get_manager_stats(self) -> Dict[str, Any]:
         """Get comprehensive plugin manager statistics."""
@@ -411,7 +418,7 @@ class PluginManager:
             "loaded_count": len(self._loaded_plugins),
             "failed_count": len(self._failed_plugins),
             "cached_count": self.cache.get_cache_size(),
-            "validated_count": len(self._validation_results)
+            "validated_count": len(self._validation_results),
         }
 
     def clear_cache(self) -> None:
@@ -435,7 +442,7 @@ class PluginManager:
             "plugins_failed": 0,
             "validations_performed": 0,
             "cache_hits": 0,
-            "cache_misses": 0
+            "cache_misses": 0,
         }
 
         logger.info("Plugin manager caches cleared")

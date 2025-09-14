@@ -7,8 +7,15 @@ from typing import Optional
 from repodiff.core import Requirements
 
 from .analyzer import ApplicationTypeAnalyzer, ApplicationTypeScore
-from .exceptions import ApplicationTypeDetectionError, RequirementsParsingError
+from .exceptions import (
+    ApplicationTypeDetectionError,
+    InvalidRequirementsError,
+    RequirementsParsingError,
+)
 from .parser import RequirementsParser
+
+# Application type confidence constants
+MIN_CONFIDENCE_THRESHOLD = 0.3  # Minimum confidence score to accept an application type
 
 
 class RequirementsAnalysisService:
@@ -45,19 +52,18 @@ class RequirementsAnalysisService:
             type_scores = self._analyzer.analyze(requirements)
 
             # Set the most confident application type
-            if type_scores and type_scores[0].confidence >= 0.3:
+            if type_scores and type_scores[0].confidence >= MIN_CONFIDENCE_THRESHOLD:
                 requirements.application_type = type_scores[0].app_type
-
-            return requirements
 
         except Exception as e:
             if isinstance(e, (RequirementsParsingError, ApplicationTypeDetectionError)):
                 raise
             # Convert InvalidRequirementsError to RequirementsParsingError for consistency
-            from .exceptions import InvalidRequirementsError
             if isinstance(e, InvalidRequirementsError):
                 raise RequirementsParsingError(str(e)) from e
-            raise RequirementsParsingError(f"Failed to analyze requirements: {e!s}") from e
+            raise RequirementsParsingError("") from e
+        else:
+            return requirements
 
     def detect_application_type(self, prd_text: str) -> Optional[str]:
         """
@@ -76,15 +82,15 @@ class RequirementsAnalysisService:
             requirements = self._parser.parse(prd_text)
             type_scores = self._analyzer.analyze(requirements)
 
-            if type_scores and type_scores[0].confidence >= 0.3:
-                return type_scores[0].app_type
-
-            return None
         except Exception as e:
-            from .exceptions import InvalidRequirementsError
             if isinstance(e, InvalidRequirementsError):
                 raise RequirementsParsingError(str(e)) from e
             raise
+        else:
+            if type_scores and type_scores[0].confidence >= MIN_CONFIDENCE_THRESHOLD:
+                return type_scores[0].app_type
+
+            return None
 
     def get_application_type_scores(self, prd_text: str) -> list[ApplicationTypeScore]:
         """
@@ -103,7 +109,6 @@ class RequirementsAnalysisService:
             requirements = self._parser.parse(prd_text)
             return self._analyzer.analyze(requirements)
         except Exception as e:
-            from .exceptions import InvalidRequirementsError
             if isinstance(e, InvalidRequirementsError):
                 raise RequirementsParsingError(str(e)) from e
             raise

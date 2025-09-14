@@ -14,29 +14,29 @@ from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, Field, field_validator
 
+# Path parsing constants
+WINDOWS_DRIVE_PATH_MIN_LENGTH = 3  # C:\ has minimum length of 3
+
 
 class LLMConfig(BaseModel):
     """Configuration settings for LLM integration."""
 
     base_url: str = Field(
         default="http://localhost:11434",
-        description="Base URL for Ollama API server"
+        description="Base URL for Ollama API server",
     )
     timeout: int = Field(
-        default=60,
-        ge=1,
-        le=300,
-        description="Request timeout in seconds"
+        default=60, ge=1, le=300, description="Request timeout in seconds"
     )
     default_model: str = Field(
         default="codellama",
-        description="Default model name to use for generation"
+        description="Default model name to use for generation",
     )
     max_retries: int = Field(
         default=3,
         ge=0,
         le=10,
-        description="Maximum number of retry attempts for failed requests"
+        description="Maximum number of retry attempts for failed requests",
     )
 
     @field_validator("base_url")
@@ -52,34 +52,30 @@ class OllamaRequest(BaseModel):
     model: str = Field(description="Name of the model to use")
     prompt: str = Field(description="Input prompt for the model")
     stream: bool = Field(default=False, description="Whether to stream the response")
-    format: Optional[str] = Field(default=None, description="Response format (json, etc.)")
+    format: Optional[str] = Field(
+        default=None, description="Response format (json, etc.)"
+    )
     options: Dict[str, Any] = Field(
         default_factory=dict,
-        description="Additional options for model generation"
+        description="Additional options for model generation",
     )
     system: Optional[str] = Field(
-        default=None,
-        description="System prompt to set behavior"
+        default=None, description="System prompt to set behavior"
     )
     template: Optional[str] = Field(
-        default=None,
-        description="Override the model's default template"
+        default=None, description="Override the model's default template"
     )
     context: Optional[List[int]] = Field(
-        default=None,
-        description="Context from previous conversation"
+        default=None, description="Context from previous conversation"
     )
-    raw: bool = Field(
-        default=False,
-        description="Bypass the templating system"
-    )
+    raw: bool = Field(default=False, description="Bypass the templating system")
 
     @field_validator("prompt")
     @classmethod
     def validate_prompt(cls, v: str) -> str:
         """Ensure prompt is not empty."""
         if not v.strip():
-            raise ValueError("Prompt cannot be empty")
+            raise ValueError("")
         return v.strip()
 
 
@@ -91,32 +87,26 @@ class OllamaResponse(BaseModel):
     response: str = Field(description="Generated text response")
     done: bool = Field(description="Whether generation is complete")
     context: Optional[List[int]] = Field(
-        default=None,
-        description="Context tokens for conversation continuity"
+        default=None, description="Context tokens for conversation continuity"
     )
     total_duration: Optional[int] = Field(
-        default=None,
-        description="Total time taken in nanoseconds"
+        default=None, description="Total time taken in nanoseconds"
     )
     load_duration: Optional[int] = Field(
-        default=None,
-        description="Time spent loading model in nanoseconds"
+        default=None, description="Time spent loading model in nanoseconds"
     )
     prompt_eval_count: Optional[int] = Field(
-        default=None,
-        description="Number of tokens in the prompt"
+        default=None, description="Number of tokens in the prompt"
     )
     prompt_eval_duration: Optional[int] = Field(
-        default=None,
-        description="Time spent evaluating prompt in nanoseconds"
+        default=None, description="Time spent evaluating prompt in nanoseconds"
     )
     eval_count: Optional[int] = Field(
-        default=None,
-        description="Number of tokens generated"
+        default=None, description="Number of tokens generated"
     )
     eval_duration: Optional[int] = Field(
         default=None,
-        description="Time spent generating response in nanoseconds"
+        description="Time spent generating response in nanoseconds",
     )
 
 
@@ -128,8 +118,7 @@ class OllamaModel(BaseModel):
     size: int = Field(description="Model size in bytes")
     digest: str = Field(description="Model digest/hash")
     details: Optional[Dict[str, Any]] = Field(
-        default=None,
-        description="Additional model details"
+        default=None, description="Additional model details"
     )
 
 
@@ -144,27 +133,22 @@ class GenerationRequest(BaseModel):
 
     prompt: str = Field(description="Generation prompt")
     context: Dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional context for generation"
+        default_factory=dict, description="Additional context for generation"
     )
     model: Optional[str] = Field(
-        default=None,
-        description="Specific model to use (overrides default)"
+        default=None, description="Specific model to use (overrides default)"
     )
     system_prompt: Optional[str] = Field(
-        default=None,
-        description="System-level instructions"
+        default=None, description="System-level instructions"
     )
     max_tokens: Optional[int] = Field(
-        default=None,
-        ge=1,
-        description="Maximum number of tokens to generate"
+        default=None, ge=1, description="Maximum number of tokens to generate"
     )
     temperature: Optional[float] = Field(
         default=None,
         ge=0.0,
         le=2.0,
-        description="Sampling temperature for generation"
+        description="Sampling temperature for generation",
     )
 
 
@@ -174,20 +158,17 @@ class GenerationResponse(BaseModel):
     generated_text: str = Field(description="Generated code or text")
     model_used: str = Field(description="Model that generated the response")
     prompt_tokens: Optional[int] = Field(
-        default=None,
-        description="Number of tokens in input prompt"
+        default=None, description="Number of tokens in input prompt"
     )
     completion_tokens: Optional[int] = Field(
-        default=None,
-        description="Number of tokens in generated response"
+        default=None, description="Number of tokens in generated response"
     )
     total_duration_ms: Optional[float] = Field(
-        default=None,
-        description="Total generation time in milliseconds"
+        default=None, description="Total generation time in milliseconds"
     )
     context_used: Dict[str, Any] = Field(
         default_factory=dict,
-        description="Context information used in generation"
+        description="Context information used in generation",
     )
 
 
@@ -197,19 +178,16 @@ class HealthCheckResponse(BaseModel):
     status: str = Field(description="Health status (healthy, unhealthy, unknown)")
     ollama_available: bool = Field(description="Whether Ollama is accessible")
     models_available: List[str] = Field(
-        default_factory=list,
-        description="List of available model names"
+        default_factory=list, description="List of available model names"
     )
     default_model_ready: bool = Field(
         description="Whether the default model is available"
     )
     response_time_ms: Optional[float] = Field(
-        default=None,
-        description="API response time in milliseconds"
+        default=None, description="API response time in milliseconds"
     )
     error_message: Optional[str] = Field(
-        default=None,
-        description="Error message if unhealthy"
+        default=None, description="Error message if unhealthy"
     )
 
 
@@ -239,20 +217,16 @@ class ExtractedFile(BaseModel):
     content: str = Field(description="File content")
     file_type: FileType = Field(description="Detected file type")
     language: Optional[str] = Field(
-        default=None,
-        description="Programming language if applicable"
+        default=None, description="Programming language if applicable"
     )
     dependencies: List[str] = Field(
-        default_factory=list,
-        description="Dependencies detected in this file"
+        default_factory=list, description="Dependencies detected in this file"
     )
     description: Optional[str] = Field(
-        default=None,
-        description="File description from LLM response"
+        default=None, description="File description from LLM response"
     )
     is_executable: bool = Field(
-        default=False,
-        description="Whether the file should be executable"
+        default=False, description="Whether the file should be executable"
     )
 
     @field_validator("path")
@@ -260,12 +234,15 @@ class ExtractedFile(BaseModel):
     def validate_path(cls, v: str) -> str:
         """Ensure path is clean and relative."""
         # Handle both Windows and Unix style absolute paths
-        if v.startswith('/') or (len(v) > 1 and v[1] == ':'):
+        if v.startswith("/") or (len(v) > 1 and v[1] == ":"):
             # Unix style absolute path or Windows drive letter
-            v = v.lstrip('/')
-            if len(v) > 1 and v[1] == ':':
+            v = v.lstrip("/")
+            if len(v) > 1 and v[1] == ":":
                 # Windows absolute path like C:\path\file.py - take everything after drive
-                v = v[3:] if len(v) > 3 else ""
+                if len(v) > WINDOWS_DRIVE_PATH_MIN_LENGTH:
+                    v = v[WINDOWS_DRIVE_PATH_MIN_LENGTH:]
+                else:
+                    v = ""
 
         if not v:
             v = "file"  # Default fallback
@@ -283,7 +260,7 @@ class ExtractedFile(BaseModel):
     def validate_content(cls, v: str) -> str:
         """Ensure content is not empty."""
         if not v.strip():
-            raise ValueError("File content cannot be empty")
+            raise ValueError("")
         return v
 
 
@@ -295,15 +272,14 @@ class BuildInstruction(BaseModel):
     description: str = Field(description="Human-readable description of the step")
     working_directory: Optional[str] = Field(
         default=None,
-        description="Directory where command should be executed"
+        description="Directory where command should be executed",
     )
     environment_vars: Dict[str, str] = Field(
         default_factory=dict,
-        description="Environment variables needed for this step"
+        description="Environment variables needed for this step",
     )
     is_optional: bool = Field(
-        default=False,
-        description="Whether this step is optional"
+        default=False, description="Whether this step is optional"
     )
 
 
@@ -312,30 +288,30 @@ class ApplicationMetadata(BaseModel):
 
     name: str = Field(description="Application name")
     description: Optional[str] = Field(
-        default=None,
-        description="Application description"
+        default=None, description="Application description"
     )
-    application_type: str = Field(description="Type of application (web, cli, library, etc.)")
+    application_type: str = Field(
+        description="Type of application (web, cli, library, etc.)"
+    )
     version: str = Field(default="0.1.0", description="Application version")
     dependencies: Dict[str, List[str]] = Field(
         default_factory=dict,
-        description="Dependencies by package manager (npm, pip, etc.)"
+        description="Dependencies by package manager (npm, pip, etc.)",
     )
     environment_requirements: Dict[str, str] = Field(
         default_factory=dict,
-        description="Required environment variables and their descriptions"
+        description="Required environment variables and their descriptions",
     )
     build_instructions: List[BuildInstruction] = Field(
         default_factory=list,
-        description="Step-by-step build/setup instructions"
+        description="Step-by-step build/setup instructions",
     )
     entry_points: Dict[str, str] = Field(
         default_factory=dict,
-        description="Entry points (main files, start scripts, etc.)"
+        description="Entry points (main files, start scripts, etc.)",
     )
     ports: List[int] = Field(
-        default_factory=list,
-        description="Ports used by the application"
+        default_factory=list, description="Ports used by the application"
     )
 
 
@@ -346,17 +322,16 @@ class ExtractedApplication(BaseModel):
     files: List[ExtractedFile] = Field(description="All files in the application")
     structure_valid: bool = Field(
         default=True,
-        description="Whether the extracted structure appears valid"
+        description="Whether the extracted structure appears valid",
     )
     parsing_warnings: List[str] = Field(
-        default_factory=list,
-        description="Warnings encountered during parsing"
+        default_factory=list, description="Warnings encountered during parsing"
     )
     extraction_confidence: float = Field(
         default=1.0,
         ge=0.0,
         le=1.0,
-        description="Confidence score for the extraction quality"
+        description="Confidence score for the extraction quality",
     )
 
     @property
@@ -390,15 +365,15 @@ class ExtractedApplication(BaseModel):
 class ApplicationGenerationResponse(BaseModel):
     """Enhanced response that includes extracted application structure."""
 
-    raw_response: GenerationResponse = Field(description="Original LLM generation response")
+    raw_response: GenerationResponse = Field(
+        description="Original LLM generation response"
+    )
     extracted_application: Optional[ExtractedApplication] = Field(
-        default=None,
-        description="Extracted and structured application code"
+        default=None, description="Extracted and structured application code"
     )
     parsing_success: bool = Field(description="Whether parsing was successful")
     parsing_errors: List[str] = Field(
-        default_factory=list,
-        description="Errors encountered during parsing"
+        default_factory=list, description="Errors encountered during parsing"
     )
     parser_used: str = Field(description="Name/version of parser used")
 
@@ -406,8 +381,8 @@ class ApplicationGenerationResponse(BaseModel):
     def has_valid_application(self) -> bool:
         """Check if a valid application was extracted."""
         return (
-            self.parsing_success and
-            self.extracted_application is not None and
-            self.extracted_application.structure_valid and
-            self.extracted_application.total_files > 0
+            self.parsing_success
+            and self.extracted_application is not None
+            and self.extracted_application.structure_valid
+            and self.extracted_application.total_files > 0
         )

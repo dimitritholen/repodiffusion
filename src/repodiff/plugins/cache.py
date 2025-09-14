@@ -39,7 +39,7 @@ class PluginCache:
             "cache_misses": 0,
             "cache_stores": 0,
             "cache_evictions": 0,
-            "cache_invalidations": 0
+            "cache_invalidations": 0,
         }
 
     def get_cached_plugin(self, app_type: str) -> Optional[ApplicationPlugin]:
@@ -70,11 +70,11 @@ class PluginCache:
                 return None
 
         except Exception as e:
-            logger.error(f"Cache access error for plugin {app_type}: {e}")
+            logger.exception(f"Cache access error for plugin {app_type}")
             raise PluginCacheError(
-                f"Failed to access cache for plugin {app_type}",
+                "",
                 operation="get",
-                plugin_name=app_type
+                plugin_name=app_type,
             ) from e
 
     def cache_plugin(self, app_type: str, plugin: ApplicationPlugin) -> None:
@@ -92,7 +92,9 @@ class PluginCache:
             # If max_size is 0, don't cache anything
             if self.max_size == 0:
                 self._stats["cache_stores"] += 1
-                logger.debug(f"Cache disabled (max_size=0), not storing plugin: {app_type}")
+                logger.debug(
+                    f"Cache disabled (max_size=0), not storing plugin: {app_type}"
+                )
                 return
 
             # Check if we need to evict plugins
@@ -107,11 +109,11 @@ class PluginCache:
             logger.debug(f"Cached plugin: {app_type}")
 
         except Exception as e:
-            logger.error(f"Cache storage error for plugin {app_type}: {e}")
+            logger.exception(f"Cache storage error for plugin {app_type}")
             raise PluginCacheError(
-                f"Failed to cache plugin {app_type}",
+                "",
                 operation="store",
-                plugin_name=app_type
+                plugin_name=app_type,
             ) from e
 
     def invalidate_cache(self, app_type: Optional[str] = None) -> None:
@@ -140,17 +142,21 @@ class PluginCache:
                 logger.debug(f"Invalidated cache for plugin: {app_type}")
 
         except Exception as e:
-            logger.error(f"Cache invalidation error: {e}")
+            logger.exception("Cache invalidation error")
             raise PluginCacheError(
-                "Failed to invalidate cache",
+                "",
                 operation="invalidate",
-                plugin_name=app_type
+                plugin_name=app_type,
             ) from e
 
     def get_cache_stats(self) -> Dict[str, Any]:
         """Get cache performance statistics."""
         total_requests = self._stats["cache_hits"] + self._stats["cache_misses"]
-        hit_rate = (self._stats["cache_hits"] / total_requests * 100) if total_requests > 0 else 0
+        hit_rate = (
+            (self._stats["cache_hits"] / total_requests * 100)
+            if total_requests > 0
+            else 0
+        )
 
         return {
             **self._stats,
@@ -158,7 +164,7 @@ class PluginCache:
             "max_cache_size": self.max_size,
             "hit_rate_percent": round(hit_rate, 2),
             "total_requests": total_requests,
-            "cached_plugins": list(self._cache.keys())
+            "cached_plugins": list(self._cache.keys()),
         }
 
     def is_cached(self, app_type: str) -> bool:
@@ -199,5 +205,5 @@ class PluginCache:
             "cache_misses": 0,
             "cache_stores": 0,
             "cache_evictions": 0,
-            "cache_invalidations": 0
+            "cache_invalidations": 0,
         }

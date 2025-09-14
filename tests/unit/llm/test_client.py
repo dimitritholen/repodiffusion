@@ -68,7 +68,7 @@ class TestOllamaClientContextManager:
     @pytest.mark.asyncio
     async def test_context_manager_client_creation(self, client: OllamaClient) -> None:
         """Test that context manager creates HTTP client."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_client_class.return_value = mock_client
 
@@ -81,15 +81,17 @@ class TestOllamaClientContextManager:
             assert client._client is None
 
     @pytest.mark.asyncio
-    async def test_context_manager_cleanup_on_exception(self, client: OllamaClient) -> None:
+    async def test_context_manager_cleanup_on_exception(
+        self, client: OllamaClient
+    ) -> None:
         """Test that context manager cleans up on exception."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_client_class.return_value = mock_client
 
             with pytest.raises(ValueError):
                 async with client:
-                    raise ValueError("Test exception")
+                    raise ValueError("")
 
             # Should still close client after exception
             mock_client.aclose.assert_called_once()
@@ -102,9 +104,13 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_successful_request(self, client: OllamaClient) -> None:
         """Test successful HTTP request."""
-        expected_response = {"response": "Generated text", "done": True, "model": "test"}
+        expected_response = {
+            "response": "Generated text",
+            "done": True,
+            "model": "test",
+        }
 
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_response = Mock()
             mock_response.status_code = 200
@@ -113,7 +119,9 @@ class TestOllamaClientHttpRequests:
             mock_client_class.return_value = mock_client
 
             async with client:
-                result = await client._make_request("POST", "/api/generate", {"test": "data"})
+                result = await client._make_request(
+                    "POST", "/api/generate", {"test": "data"}
+                )
 
             assert result == expected_response
             mock_client.request.assert_called_once_with(
@@ -123,7 +131,7 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_model_not_found_error(self, client: OllamaClient) -> None:
         """Test 404 response handling for model not found."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_response = Mock()
             mock_response.status_code = 404
@@ -141,7 +149,7 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_model_busy_error(self, client: OllamaClient) -> None:
         """Test 503 response handling for model busy."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_response = Mock()
             mock_response.status_code = 503
@@ -159,7 +167,7 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_http_error_response(self, client: OllamaClient) -> None:
         """Test handling of HTTP error responses."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_response = Mock()
             mock_response.status_code = 500
@@ -177,7 +185,7 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_invalid_json_response(self, client: OllamaClient) -> None:
         """Test handling of invalid JSON responses."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_response = Mock()
             mock_response.status_code = 200
@@ -195,9 +203,11 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_timeout_error(self, client: OllamaClient) -> None:
         """Test timeout error handling."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
-            mock_client.request.side_effect = httpx.TimeoutException("Request timed out")
+            mock_client.request.side_effect = httpx.TimeoutException(
+                "Request timed out"
+            )
             mock_client_class.return_value = mock_client
 
             with pytest.raises(OllamaTimeoutError) as exc_info:
@@ -209,7 +219,7 @@ class TestOllamaClientHttpRequests:
     @pytest.mark.asyncio
     async def test_network_error(self, client: OllamaClient) -> None:
         """Test network error handling."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_client.request.side_effect = httpx.NetworkError("Network unreachable")
             mock_client_class.return_value = mock_client
@@ -226,8 +236,9 @@ class TestOllamaClientHttpRequests:
         """Test retry logic on transient errors."""
         expected_response = {"success": True}
 
-        with patch('httpx.AsyncClient') as mock_client_class, \
-             patch('asyncio.sleep', new_callable=AsyncMock) as mock_sleep:
+        with patch("httpx.AsyncClient") as mock_client_class, patch(
+            "asyncio.sleep", new_callable=AsyncMock
+        ) as mock_sleep:
 
             mock_client = AsyncMock()
             mock_client_class.return_value = mock_client
@@ -272,7 +283,7 @@ class TestOllamaClientGeneration:
             "eval_count": 20,
         }
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_response_data
 
             response = await client.generate(request)
@@ -306,14 +317,14 @@ class TestOllamaClientGeneration:
                 "created_at": "2023-01-01T00:00:00Z",
                 "response": "code",
                 "done": True,
-            }
+            },
         ]
 
         async def mock_stream_generator():
             for chunk in mock_chunks:
                 yield chunk
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_stream_generator()
 
             responses = []
@@ -330,7 +341,10 @@ class TestOllamaClientGeneration:
             expected_request = request.model_copy()
             expected_request.stream = True
             mock_request.assert_called_once_with(
-                "POST", "/api/generate", expected_request.model_dump(exclude_none=True), stream=True
+                "POST",
+                "/api/generate",
+                expected_request.model_dump(exclude_none=True),
+                stream=True,
             )
 
 
@@ -357,7 +371,7 @@ class TestOllamaClientModelManagement:
             ]
         }
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_response
 
             models = await client.list_models()
@@ -380,7 +394,7 @@ class TestOllamaClientModelManagement:
             "template": "{{ .Prompt }}",
         }
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_response
 
             result = await client.show_model("test-model")
@@ -403,7 +417,7 @@ class TestOllamaClientModelManagement:
             for chunk in mock_progress_chunks:
                 yield chunk
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_stream_generator()
 
             progress_updates = []
@@ -428,7 +442,7 @@ class TestOllamaClientHealthCheck:
         """Test successful health check."""
         mock_response = {"status": "ok", "version": "0.1.0"}
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_response
 
             result = await client.health_check()
@@ -442,7 +456,7 @@ class TestOllamaClientHealthCheck:
     @pytest.mark.asyncio
     async def test_unhealthy_health_check(self, client: OllamaClient) -> None:
         """Test failed health check."""
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.side_effect = OllamaConnectionError("Connection failed")
 
             result = await client.health_check()
@@ -467,18 +481,21 @@ class TestOllamaClientChatOperations:
             "done": True,
         }
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_response
 
             result = await client.chat("test-model", messages)
 
             assert result == mock_response
             mock_request.assert_called_once_with(
-                "POST", "/api/chat", {
+                "POST",
+                "/api/chat",
+                {
                     "model": "test-model",
                     "messages": messages,
                     "stream": False,
-                }, stream=False
+                },
+                stream=False,
             )
 
     @pytest.mark.asyncio
@@ -490,7 +507,7 @@ class TestOllamaClientChatOperations:
             yield {"message": {"content": "Hello "}, "done": False}
             yield {"message": {"content": "there!"}, "done": True}
 
-        with patch.object(client, '_make_request') as mock_request:
+        with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_stream()
 
             result = await client.chat("test-model", messages, stream=True)
@@ -503,11 +520,14 @@ class TestOllamaClientChatOperations:
             assert chunks[1]["message"]["content"] == "there!"
 
             mock_request.assert_called_once_with(
-                "POST", "/api/chat", {
+                "POST",
+                "/api/chat",
+                {
                     "model": "test-model",
                     "messages": messages,
                     "stream": True,
-                }, stream=True
+                },
+                stream=True,
             )
 
 
@@ -517,7 +537,7 @@ class TestOllamaClientResourceCleanup:
     @pytest.mark.asyncio
     async def test_explicit_close(self, client: OllamaClient) -> None:
         """Test explicit client closing."""
-        with patch('httpx.AsyncClient') as mock_client_class:
+        with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
             mock_client_class.return_value = mock_client
 

@@ -1,6 +1,9 @@
+# Quality gates enforced at commit time - ALL must pass
+fail_fast: false  # Run all checks to see all issues at once
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+    rev: v4.6.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -10,27 +13,49 @@ repos:
       - id: debug-statements
 
   - repo: https://github.com/psf/black
-    rev: 23.12.1
+    rev: 24.8.0
     hooks:
       - id: black
         language_version: python3
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.1.9
+    rev: v0.6.8
     hooks:
       - id: ruff
-        args: [--fix, --exit-non-zero-on-fix]
+        name: ruff-linting
+        args: [--output-format=full, --no-fix]
+        # STRICT: Fail on ANY linting errors - no auto-fixing
+      - id: ruff-format
+        name: ruff-formatting
+        args: [--check]
+        # STRICT: Fail if code is not properly formatted
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.8.0
+    rev: v1.11.2
     hooks:
       - id: mypy
         additional_dependencies: [types-toml]
-        args: [--strict]
+        args: [--strict, --show-error-codes]
+        # STRICT: Zero tolerance for type errors
 
   - repo: https://github.com/PyCQA/bandit
-    rev: 1.7.5
+    rev: 1.7.10
     hooks:
       - id: bandit
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
+        # Security scanning - fail on any vulnerabilities
+
+  # CRITICAL: Run full test suite with coverage requirements
+  - repo: local
+    hooks:
+      - id: pytest-coverage
+        name: pytest-with-coverage
+        entry: uv run pytest
+        language: system
+        types: [python]
+        args: [--tb=short, --no-header, --quiet]
+        # STRICT: All tests must pass AND coverage must be ≥90%
+        # This hook will fail if either condition is not met
+        pass_filenames: false
+        always_run: true

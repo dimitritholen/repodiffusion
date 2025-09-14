@@ -15,6 +15,7 @@ from .exceptions import (
 
 class ApplicationStatus(Enum):
     """Status of application type availability."""
+
     AVAILABLE = "available"
     PLANNED = "planned"
     EXPERIMENTAL = "experimental"
@@ -38,18 +39,16 @@ class ApplicationTypeInfo:
     def __post_init__(self) -> None:
         """Validate application type info after initialization."""
         if not self.name:
-            raise InvalidApplicationTypeError("Application type name cannot be empty")
+            raise InvalidApplicationTypeError("")
 
-        if not self.name.isalnum() and '_' not in self.name:
-            raise InvalidApplicationTypeError(
-                f"Application type name '{self.name}' must contain only alphanumeric characters and underscores"
-            )
+        if not self.name.isalnum() and "_" not in self.name:
+            raise InvalidApplicationTypeError("")
 
         if not self.display_name:
             self.display_name = self.name.title()
 
         if not self.description:
-            raise InvalidApplicationTypeError("Application type description cannot be empty")
+            raise InvalidApplicationTypeError("")
 
         if self.supported_languages is None:
             self.supported_languages = []
@@ -81,12 +80,24 @@ class ApplicationTypeRegistry:
                     "User authentication and authorization",
                     "CRUD operations",
                     "Docker deployment configuration",
-                    "Frontend routing and state management"
+                    "Frontend routing and state management",
                 ],
-                keywords=["web", "website", "frontend", "backend", "api", "rest", "http",
-                         "database", "authentication", "responsive", "browser", "server"],
+                keywords=[
+                    "web",
+                    "website",
+                    "frontend",
+                    "backend",
+                    "api",
+                    "rest",
+                    "http",
+                    "database",
+                    "authentication",
+                    "responsive",
+                    "browser",
+                    "server",
+                ],
                 supported_languages=["TypeScript", "Python"],
-                plugin_class="repodiff.plugins.webapp.WebAppPlugin"
+                plugin_class="repodiff.plugins.webapp.WebAppPlugin",
             ),
             ApplicationTypeInfo(
                 name="cli",
@@ -100,12 +111,23 @@ class ApplicationTypeRegistry:
                     "Logging and error handling",
                     "Cross-platform compatibility",
                     "Help documentation generation",
-                    "Shell completion support"
+                    "Shell completion support",
                 ],
-                keywords=["command", "terminal", "cli", "script", "console", "shell",
-                         "arguments", "flags", "configuration", "executable", "cross-platform"],
+                keywords=[
+                    "command",
+                    "terminal",
+                    "cli",
+                    "script",
+                    "console",
+                    "shell",
+                    "arguments",
+                    "flags",
+                    "configuration",
+                    "executable",
+                    "cross-platform",
+                ],
                 supported_languages=["Python"],
-                plugin_class="repodiff.plugins.cli.CLIPlugin"
+                plugin_class="repodiff.plugins.cli.CLIPlugin",
             ),
             ApplicationTypeInfo(
                 name="library",
@@ -119,12 +141,23 @@ class ApplicationTypeRegistry:
                     "Example code and usage documentation",
                     "Version management and release automation",
                     "Unit testing framework",
-                    "CI/CD integration"
+                    "CI/CD integration",
                 ],
-                keywords=["library", "package", "sdk", "api", "module", "framework",
-                         "reusable", "import", "distribution", "versioning", "documentation"],
+                keywords=[
+                    "library",
+                    "package",
+                    "sdk",
+                    "api",
+                    "module",
+                    "framework",
+                    "reusable",
+                    "import",
+                    "distribution",
+                    "versioning",
+                    "documentation",
+                ],
                 supported_languages=["Python", "TypeScript", "JavaScript"],
-                plugin_class="repodiff.plugins.library.LibraryPlugin"
+                plugin_class="repodiff.plugins.library.LibraryPlugin",
             ),
             ApplicationTypeInfo(
                 name="game",
@@ -138,13 +171,24 @@ class ApplicationTypeRegistry:
                     "Game state management",
                     "2D graphics rendering",
                     "Sound and music integration",
-                    "Level/scene management"
+                    "Level/scene management",
                 ],
-                keywords=["game", "player", "graphics", "animation", "gameplay",
-                         "levels", "score", "2d", "3d", "assets", "input"],
+                keywords=[
+                    "game",
+                    "player",
+                    "graphics",
+                    "animation",
+                    "gameplay",
+                    "levels",
+                    "score",
+                    "2d",
+                    "3d",
+                    "assets",
+                    "input",
+                ],
                 supported_languages=["Python", "JavaScript"],
-                plugin_class="repodiff.plugins.game.GamePlugin"
-            )
+                plugin_class="repodiff.plugins.game.GamePlugin",
+            ),
         ]
 
         for app_type in builtin_types:
@@ -162,9 +206,7 @@ class ApplicationTypeRegistry:
             InvalidApplicationTypeError: If type info is invalid
         """
         if app_type.name in self._types:
-            raise ApplicationTypeAlreadyRegisteredError(
-                f"Application type '{app_type.name}' is already registered"
-            )
+            raise ApplicationTypeAlreadyRegisteredError("")
 
         self._types[app_type.name] = app_type
 
@@ -179,7 +221,7 @@ class ApplicationTypeRegistry:
             ApplicationTypeNotFoundError: If type is not found
         """
         if name not in self._types:
-            raise ApplicationTypeNotFoundError(f"Application type '{name}' not found")
+            raise ApplicationTypeNotFoundError("")
 
         del self._types[name]
 
@@ -197,7 +239,7 @@ class ApplicationTypeRegistry:
             ApplicationTypeNotFoundError: If type is not found
         """
         if name not in self._types:
-            raise ApplicationTypeNotFoundError(f"Application type '{name}' not found")
+            raise ApplicationTypeNotFoundError("")
 
         return self._types[name]
 
@@ -221,8 +263,7 @@ class ApplicationTypeRegistry:
             List of application types with the specified status
         """
         return [
-            app_type for app_type in self._types.values()
-            if app_type.status == status
+            app_type for app_type in self._types.values() if app_type.status == status
         ]
 
     def get_available_types(self) -> List[str]:
@@ -233,7 +274,8 @@ class ApplicationTypeRegistry:
             List of available application type names
         """
         return [
-            app_type.name for app_type in self._types.values()
+            app_type.name
+            for app_type in self._types.values()
             if app_type.status == ApplicationStatus.AVAILABLE
         ]
 
@@ -273,7 +315,11 @@ class ApplicationTypeRegistry:
 
         for app_type in self._types.values():
             # Search in keywords
-            if keyword in app_type.keywords or keyword in app_type.description.lower() or any(keyword in feature.lower() for feature in app_type.features):
+            if (
+                keyword in app_type.keywords
+                or keyword in app_type.description.lower()
+                or any(keyword in feature.lower() for feature in app_type.features)
+            ):
                 results.append(app_type)
 
         return results

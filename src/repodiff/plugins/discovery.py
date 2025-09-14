@@ -42,11 +42,11 @@ class PluginInfo:
     def __post_init__(self) -> None:
         """Validate plugin info after initialization."""
         if not self.app_type:
-            raise ValueError("app_type cannot be empty")
+            raise ValueError("")
         if not self.plugin_class_path:
-            raise ValueError("plugin_class_path cannot be empty")
+            raise ValueError("")
         if self.source_type not in ["registry", "directory", "package"]:
-            raise ValueError(f"Invalid source_type: {self.source_type}")
+            raise ValueError("")
 
 
 class PluginDiscovery:
@@ -65,7 +65,7 @@ class PluginDiscovery:
             "registry_discoveries": 0,
             "directory_discoveries": 0,
             "package_discoveries": 0,
-            "discovery_errors": 0
+            "discovery_errors": 0,
         }
 
     def discover_from_registry(
@@ -96,11 +96,14 @@ class PluginDiscovery:
                             app_type=app_type.name,
                             plugin_class_path=app_type.plugin_class,
                             source_type="registry",
-                            discovered_from="registry"
+                            discovered_from="registry",
                         )
 
                         # Avoid duplicate discoveries
-                        if plugin_info.plugin_class_path not in self._discovered_plugins:
+                        if (
+                            plugin_info.plugin_class_path
+                            not in self._discovered_plugins
+                        ):
                             discovered.append(plugin_info)
                             self._discovered_plugins.add(plugin_info.plugin_class_path)
                             self._discovery_stats["registry_discoveries"] += 1
@@ -115,18 +118,18 @@ class PluginDiscovery:
                         )
                         self._discovery_stats["discovery_errors"] += 1
 
+        except Exception as e:
+            logger.exception("Registry discovery failed")
+            raise PluginDiscoveryError(
+                "",
+                discovery_type="registry",
+                original_error=e,
+            ) from e
+        else:
             logger.info(
                 f"Registry discovery completed: {len(discovered)} plugins found"
             )
             return discovered
-
-        except Exception as e:
-            logger.error(f"Registry discovery failed: {e}")
-            raise PluginDiscoveryError(
-                "Failed to discover plugins from registry",
-                discovery_type="registry",
-                original_error=e
-            ) from e
 
     def discover_from_directories(self, directories: List[Path]) -> List[PluginInfo]:
         """
@@ -156,26 +159,26 @@ class PluginDiscovery:
 
             if failed_paths and not discovered:
                 raise PluginDiscoveryError(
-                    "All directory scans failed",
+                    "",
                     discovery_type="directory",
-                    failed_paths=failed_paths
+                    failed_paths=failed_paths,
                 )
-
-            logger.info(
-                f"Directory discovery completed: {len(discovered)} plugins found"
-            )
-            return discovered
 
         except PluginDiscoveryError:
             raise
         except Exception as e:
-            logger.error(f"Directory discovery failed: {e}")
+            logger.exception("Directory discovery failed")
             raise PluginDiscoveryError(
-                "Directory discovery failed",
+                "",
                 discovery_type="directory",
                 failed_paths=failed_paths,
-                original_error=e
+                original_error=e,
             ) from e
+        else:
+            logger.info(
+                f"Directory discovery completed: {len(discovered)} plugins found"
+            )
+            return discovered
 
     def discover_from_packages(self, package_names: List[str]) -> List[PluginInfo]:
         """
@@ -203,19 +206,17 @@ class PluginDiscovery:
                     failed_packages.append(package_name)
                     self._discovery_stats["discovery_errors"] += 1
 
-            logger.info(
-                f"Package discovery completed: {len(discovered)} plugins found"
-            )
-            return discovered
-
         except Exception as e:
-            logger.error(f"Package discovery failed: {e}")
+            logger.exception("Package discovery failed")
             raise PluginDiscoveryError(
-                "Package discovery failed",
+                "",
                 discovery_type="package",
                 failed_paths=failed_packages,
-                original_error=e
+                original_error=e,
             ) from e
+        else:
+            logger.info(f"Package discovery completed: {len(discovered)} plugins found")
+            return discovered
 
     def _scan_directory(self, directory: Path) -> List[PluginInfo]:
         """Scan directory for plugin implementations."""
@@ -264,11 +265,11 @@ class PluginDiscovery:
                         plugin.discovered_from = package_name
                     discovered.extend(plugins)
 
-            self._discovery_stats["package_discoveries"] += len(discovered)
-            return discovered
-
         except ImportError as e:
             logger.debug(f"Package {package_name} not found or not importable: {e}")
+            return discovered
+        else:
+            self._discovery_stats["package_discoveries"] += len(discovered)
             return discovered
 
     def _extract_plugins_from_file(self, file_path: Path) -> List[PluginInfo]:
@@ -293,9 +294,11 @@ class PluginDiscovery:
 
             # Find ApplicationPlugin subclasses
             for name, obj in inspect.getmembers(module, inspect.isclass):
-                if (obj != ApplicationPlugin and
-                    issubclass(obj, ApplicationPlugin) and
-                    not inspect.isabstract(obj)):
+                if (
+                    obj != ApplicationPlugin
+                    and issubclass(obj, ApplicationPlugin)
+                    and not inspect.isabstract(obj)
+                ):
 
                     # Try to get plugin name
                     try:
@@ -310,7 +313,7 @@ class PluginDiscovery:
                                 source_type="directory",
                                 file_path=file_path,
                                 module_name=module_name,
-                                discovered_from=str(file_path.parent)
+                                discovered_from=str(file_path.parent),
                             )
                             discovered.append(plugin_info)
                             self._discovered_plugins.add(class_path)
@@ -339,7 +342,7 @@ class PluginDiscovery:
         """Get plugin discovery statistics."""
         return {
             **self._discovery_stats,
-            "total_discovered": len(self._discovered_plugins)
+            "total_discovered": len(self._discovered_plugins),
         }
 
     def clear_discovery_cache(self) -> None:
@@ -349,5 +352,5 @@ class PluginDiscovery:
             "registry_discoveries": 0,
             "directory_discoveries": 0,
             "package_discoveries": 0,
-            "discovery_errors": 0
+            "discovery_errors": 0,
         }

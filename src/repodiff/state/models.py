@@ -19,13 +19,25 @@ class ProjectState(BaseModel):
 
     project_id: str = Field(..., description="Unique identifier for the project")
     project_path: Path = Field(..., description="File system path to the project")
-    application_type: str = Field(..., description="Type of application (webapp, cli, library, game)")
-    requirements_file: Path = Field(..., description="Path to the original PRD/requirements file")
+    application_type: str = Field(
+        ..., description="Type of application (webapp, cli, library, game)"
+    )
+    requirements_file: Path = Field(
+        ..., description="Path to the original PRD/requirements file"
+    )
     generation_status: str = Field(..., description="Current generation status")
-    created_at: datetime = Field(default_factory=datetime.now, description="Project creation timestamp")
-    updated_at: datetime = Field(default_factory=datetime.now, description="Last update timestamp")
-    last_iteration: Optional[int] = Field(None, description="Last completed iteration number")
-    output_directory: Optional[Path] = Field(None, description="Generated project output directory")
+    created_at: datetime = Field(
+        default_factory=datetime.now, description="Project creation timestamp"
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.now, description="Last update timestamp"
+    )
+    last_iteration: Optional[int] = Field(
+        None, description="Last completed iteration number"
+    )
+    output_directory: Optional[Path] = Field(
+        None, description="Generated project output directory"
+    )
 
     @field_validator("application_type")
     @classmethod
@@ -33,7 +45,7 @@ class ProjectState(BaseModel):
         """Validate application type is supported."""
         valid_types = {"webapp", "cli", "library", "game"}
         if v not in valid_types:
-            raise ValueError(f"Invalid application type: {v}. Must be one of: {valid_types}")
+            raise ValueError("")
         return v
 
     @field_validator("generation_status")
@@ -41,11 +53,16 @@ class ProjectState(BaseModel):
     def validate_generation_status(cls, v: str) -> str:
         """Validate generation status is valid."""
         valid_statuses = {
-            "pending", "in_progress", "oracle_validation",
-            "refinement", "completed", "failed", "cancelled"
+            "pending",
+            "in_progress",
+            "oracle_validation",
+            "refinement",
+            "completed",
+            "failed",
+            "cancelled",
         }
         if v not in valid_statuses:
-            raise ValueError(f"Invalid status: {v}. Must be one of: {valid_statuses}")
+            raise ValueError("")
         return v
 
     def update_timestamp(self) -> None:
@@ -108,18 +125,23 @@ class GenerationSession(BaseModel):
     def add_quality_score(self, score: float) -> None:
         """Add a quality score from an iteration."""
         if not 0.0 <= score <= 1.0:
-            raise ValueError("Quality score must be between 0.0 and 1.0")
+            raise ValueError("")
         self.quality_scores.append(score)
         self.last_activity = datetime.now()
 
-    def add_error(self, message: str, error_type: str, phase: Optional[str] = None,
-                  details: Optional[Dict[str, Any]] = None) -> None:
+    def add_error(
+        self,
+        message: str,
+        error_type: str,
+        phase: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
         """Add an error to the history."""
         error_record = ErrorRecord(
             message=message,
             error_type=error_type,
             phase=phase or self.current_phase,
-            details=details
+            details=details,
         )
         self.error_history.append(error_record)
         self.last_activity = datetime.now()
@@ -154,4 +176,3 @@ class GenerationSession(BaseModel):
             datetime: lambda v: v.isoformat(),
         }
     )
-

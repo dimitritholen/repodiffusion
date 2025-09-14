@@ -31,7 +31,7 @@ class PluginLoader:
         self._load_stats = {
             "successful_loads": 0,
             "failed_loads": 0,
-            "interface_violations": 0
+            "interface_violations": 0,
         }
 
     def load_plugin(self, plugin_info: PluginInfo) -> ApplicationPlugin:
@@ -49,7 +49,9 @@ class PluginLoader:
             PluginInterfaceError: If plugin doesn't implement interface
         """
         try:
-            logger.info(f"Loading plugin: {plugin_info.app_type} from {plugin_info.plugin_class_path}")
+            logger.info(
+                f"Loading plugin: {plugin_info.app_type} from {plugin_info.plugin_class_path}"
+            )
 
             # Import plugin class
             plugin_class = self.import_plugin_class(plugin_info.plugin_class_path)
@@ -61,7 +63,7 @@ class PluginLoader:
             plugin_instance = self.instantiate_plugin(plugin_class)
 
             # Verify the plugin name matches expected app_type
-            if hasattr(plugin_instance, 'name'):
+            if hasattr(plugin_instance, "name"):
                 actual_name = plugin_instance.name
                 if actual_name != plugin_info.app_type:
                     logger.warning(
@@ -69,21 +71,21 @@ class PluginLoader:
                         f"got '{actual_name}'"
                     )
 
-            self._load_stats["successful_loads"] += 1
-            logger.info(f"Successfully loaded plugin: {plugin_info.app_type}")
-            return plugin_instance
-
         except (PluginLoadError, PluginInterfaceError):
             self._load_stats["failed_loads"] += 1
             raise
         except Exception as e:
             self._load_stats["failed_loads"] += 1
-            logger.error(f"Unexpected error loading plugin {plugin_info.app_type}: {e}")
+            logger.exception(f"Unexpected error loading plugin {plugin_info.app_type}")
             raise PluginLoadError(
-                f"Unexpected error loading plugin {plugin_info.app_type}",
+                "",
                 plugin_class_path=plugin_info.plugin_class_path,
-                original_error=e
+                original_error=e,
             ) from e
+        else:
+            self._load_stats["successful_loads"] += 1
+            logger.info(f"Successfully loaded plugin: {plugin_info.app_type}")
+            return plugin_instance
 
     def import_plugin_class(self, class_path: str) -> Type[ApplicationPlugin]:
         """
@@ -100,13 +102,13 @@ class PluginLoader:
         """
         try:
             # Split module path and class name
-            if '.' not in class_path:
+            if "." not in class_path:
                 raise PluginLoadError(
-                    f"Invalid class path format: {class_path}",
-                    plugin_class_path=class_path
+                    "",
+                    plugin_class_path=class_path,
                 )
 
-            module_path, class_name = class_path.rsplit('.', 1)
+            module_path, class_name = class_path.rsplit(".", 1)
 
             # Import module
             logger.debug(f"Importing module: {module_path}")
@@ -115,9 +117,9 @@ class PluginLoader:
             # Get class from module
             if not hasattr(module, class_name):
                 raise PluginLoadError(
-                    f"Class '{class_name}' not found in module '{module_path}'",
+                    "",
                     plugin_class_path=class_path,
-                    module_name=module_path
+                    module_name=module_path,
                 )
 
             plugin_class = getattr(module, class_name)
@@ -125,32 +127,33 @@ class PluginLoader:
             # Verify it's a class
             if not inspect.isclass(plugin_class):
                 raise PluginLoadError(
-                    f"'{class_name}' is not a class",
-                    plugin_class_path=class_path
+                    "", plugin_class_path=class_path
                 )
 
-            logger.debug(f"Successfully imported class: {class_path}")
-            return plugin_class
-
         except ImportError as e:
-            logger.error(f"Failed to import module {module_path}: {e}")
+            logger.exception(f"Failed to import module {module_path}")
             raise PluginLoadError(
-                f"Failed to import module '{module_path}': {e}",
+                "",
                 plugin_class_path=class_path,
                 module_name=module_path,
-                original_error=e
+                original_error=e,
             ) from e
         except PluginLoadError:
             raise
         except Exception as e:
-            logger.error(f"Unexpected error importing {class_path}: {e}")
+            logger.exception(f"Unexpected error importing {class_path}")
             raise PluginLoadError(
-                f"Unexpected error importing class {class_path}",
+                "",
                 plugin_class_path=class_path,
-                original_error=e
+                original_error=e,
             ) from e
+        else:
+            logger.debug(f"Successfully imported class: {class_path}")
+            return plugin_class
 
-    def instantiate_plugin(self, plugin_class: Type[ApplicationPlugin]) -> ApplicationPlugin:
+    def instantiate_plugin(
+        self, plugin_class: Type[ApplicationPlugin]
+    ) -> ApplicationPlugin:
         """
         Create plugin instance with error handling.
 
@@ -172,20 +175,20 @@ class PluginLoader:
             # Verify it's an ApplicationPlugin instance
             if not isinstance(plugin_instance, ApplicationPlugin):
                 raise PluginLoadError(
-                    f"Plugin {plugin_class.__name__} is not an ApplicationPlugin instance",
-                    plugin_class_path=f"{plugin_class.__module__}.{plugin_class.__name__}"
+                    "",
+                    plugin_class_path=f"{plugin_class.__module__}.{plugin_class.__name__}",
                 )
 
+        except Exception as e:
+            logger.exception(f"Failed to instantiate plugin {plugin_class.__name__}")
+            raise PluginLoadError(
+                "",
+                plugin_class_path=f"{plugin_class.__module__}.{plugin_class.__name__}",
+                original_error=e,
+            ) from e
+        else:
             logger.debug(f"Successfully instantiated plugin: {plugin_class.__name__}")
             return plugin_instance
-
-        except Exception as e:
-            logger.error(f"Failed to instantiate plugin {plugin_class.__name__}: {e}")
-            raise PluginLoadError(
-                f"Failed to instantiate plugin {plugin_class.__name__}: {e}",
-                plugin_class_path=f"{plugin_class.__module__}.{plugin_class.__name__}",
-                original_error=e
-            ) from e
 
     def _validate_plugin_class(self, plugin_class: Type[Any], class_path: str) -> None:
         """
@@ -202,32 +205,37 @@ class PluginLoader:
         if not issubclass(plugin_class, ApplicationPlugin):
             self._load_stats["interface_violations"] += 1
             raise PluginInterfaceError(
-                f"Plugin class {plugin_class.__name__} does not inherit from ApplicationPlugin",
-                plugin_class_path=class_path
+                "",
+                plugin_class_path=class_path,
             )
 
         # Check if it's not abstract (all abstract methods implemented)
         if inspect.isabstract(plugin_class):
             # Get missing abstract methods
             missing_methods = []
-            for name, method in inspect.getmembers(plugin_class, predicate=inspect.isfunction):
-                if getattr(method, '__isabstractmethod__', False):
+            for name, method in inspect.getmembers(
+                plugin_class, predicate=inspect.isfunction
+            ):
+                if getattr(method, "__isabstractmethod__", False):
                     missing_methods.append(name)
 
             self._load_stats["interface_violations"] += 1
             raise PluginInterfaceError(
-                f"Plugin class {plugin_class.__name__} is abstract, missing methods: {missing_methods}",
+                "",
                 plugin_class_path=class_path,
-                missing_methods=missing_methods
+                missing_methods=missing_methods,
             )
 
-        logger.debug(f"Plugin class {plugin_class.__name__} passed interface validation")
+        logger.debug(
+            f"Plugin class {plugin_class.__name__} passed interface validation"
+        )
 
     def get_load_stats(self) -> Dict[str, int]:
         """Get plugin loading statistics."""
         return {
             **self._load_stats,
-            "total_attempts": self._load_stats["successful_loads"] + self._load_stats["failed_loads"]
+            "total_attempts": self._load_stats["successful_loads"]
+            + self._load_stats["failed_loads"],
         }
 
     def clear_load_stats(self) -> None:
@@ -235,5 +243,5 @@ class PluginLoader:
         self._load_stats = {
             "successful_loads": 0,
             "failed_loads": 0,
-            "interface_violations": 0
+            "interface_violations": 0,
         }

@@ -5,11 +5,16 @@ Tests the PluginValidator class and PluginValidationResult dataclass,
 covering interface compliance, functionality testing, and metadata validation.
 """
 
-import pytest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-from repodiff.core import ApplicationPlugin, Oracle, QualityGate, Requirements, ProjectStructure
-from repodiff.plugins.validator import PluginValidator, PluginValidationResult
+from repodiff.core import (
+    ApplicationPlugin,
+    Oracle,
+    ProjectStructure,
+    QualityGate,
+    Requirements,
+)
+from repodiff.plugins.validator import PluginValidationResult, PluginValidator
 
 
 class ValidTestPlugin(ApplicationPlugin):
@@ -27,19 +32,21 @@ class ValidTestPlugin(ApplicationPlugin):
             root_path="/tmp/test",
             files={"main.py": "# test"},
             directories=["src"],
-            dependencies=["pytest"]
+            dependencies=["pytest"],
         )
 
     def define_oracles(self, project):
         return [Mock(spec=Oracle)]
 
     def get_quality_gates(self):
-        return [QualityGate(
-            name="test_coverage",
-            description="Test coverage gate",
-            threshold=80.0,
-            metric_type="coverage"
-        )]
+        return [
+            QualityGate(
+                name="test_coverage",
+                description="Test coverage gate",
+                threshold=80.0,
+                metric_type="coverage",
+            )
+        ]
 
 
 class InvalidNamePlugin(ApplicationPlugin):
@@ -80,7 +87,7 @@ class BrokenFunctionalityPlugin(ApplicationPlugin):
         return "broken_plugin"
 
     def detect_requirements(self, prd_text: str) -> bool:
-        raise RuntimeError("Detection failed")
+        raise RuntimeError("")
 
     def generate_scaffold(self, requirements):
         raise NotImplementedError("Not implemented")
@@ -216,8 +223,12 @@ class TestPluginValidator:
 
         assert result.functionality_test is False
         assert len(result.errors) > 0
-        assert any("detect_requirements method failed" in error for error in result.errors)
-        assert any("define_oracles returned non-list" in error for error in result.errors)
+        assert any(
+            "detect_requirements method failed" in error for error in result.errors
+        )
+        assert any(
+            "define_oracles returned non-list" in error for error in result.errors
+        )
 
         stats = self.validator.get_validation_stats()
         assert stats["functionality_failures"] > 0
@@ -330,12 +341,15 @@ class TestPluginValidator:
 
     def test_validate_method_signatures_invalid(self):
         """Test method signature validation with invalid signatures."""
+
         class BadSignaturePlugin(ApplicationPlugin):
             @property
             def name(self) -> str:
                 return "bad_sig"
 
-            def detect_requirements(self, prd_text: str, extra_param: str) -> bool:  # Too many params
+            def detect_requirements(
+                self, prd_text: str, extra_param: str
+            ) -> bool:  # Too many params
                 return True
 
             def generate_scaffold(self):  # Missing required param
@@ -352,17 +366,29 @@ class TestPluginValidator:
 
         assert len(errors) > 0
         # Should detect all signature violations
-        assert any("detect_requirements should take exactly 1 parameter" in error for error in errors)
-        assert any("generate_scaffold should take exactly 1 parameter" in error for error in errors)
-        assert any("define_oracles should take exactly 1 parameter" in error for error in errors)
-        assert any("get_quality_gates should take no parameters" in error for error in errors)
+        assert any(
+            "detect_requirements should take exactly 1 parameter" in error
+            for error in errors
+        )
+        assert any(
+            "generate_scaffold should take exactly 1 parameter" in error
+            for error in errors
+        )
+        assert any(
+            "define_oracles should take exactly 1 parameter" in error
+            for error in errors
+        )
+        assert any(
+            "get_quality_gates should take no parameters" in error for error in errors
+        )
 
     def test_validation_with_exception_handling(self):
         """Test validation handles exceptions gracefully."""
+
         class ExceptionPlugin(ApplicationPlugin):
             @property
             def name(self) -> str:
-                raise RuntimeError("Name access failed")
+                raise RuntimeError("")
 
             def detect_requirements(self, prd_text: str) -> bool:
                 return True

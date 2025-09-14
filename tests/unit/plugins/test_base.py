@@ -2,7 +2,7 @@
 Tests for the base application plugin functionality.
 """
 
-import pytest
+from pathlib import Path
 from typing import List
 
 from repodiff.core import Oracle, ProjectStructure, QualityGate, Requirements
@@ -24,12 +24,12 @@ class TestBasePlugin(BaseApplicationPlugin):
         return "test" in prd_text.lower()
 
     def generate_scaffold(self, requirements: Requirements) -> ProjectStructure:
-        from pathlib import Path
+
         return ProjectStructure(
             root_path=Path("/test"),
             files={"test.py": "# test"},
             directories=["src"],
-            dependencies=["pytest"]
+            dependencies=["pytest"],
         )
 
     def define_oracles(self, project: ProjectStructure) -> List[Oracle]:

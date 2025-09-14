@@ -7,10 +7,19 @@ including interface compliance, functional testing, and metadata consistency.
 
 import inspect
 import logging
+import tempfile
+import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List
 
-from repodiff.core import ApplicationPlugin, Oracle, QualityGate, Requirements
+from repodiff.core import (
+    ApplicationPlugin,
+    Oracle,
+    ProjectStructure,
+    QualityGate,
+    Requirements,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +73,7 @@ class PluginValidator:
             "validations_failed": 0,
             "interface_violations": 0,
             "functionality_failures": 0,
-            "metadata_inconsistencies": 0
+            "metadata_inconsistencies": 0,
         }
 
     def validate_interface(self, plugin: ApplicationPlugin) -> PluginValidationResult:
@@ -80,26 +89,27 @@ class PluginValidator:
         Raises:
             PluginValidationError: If validation process fails
         """
-        import time
         start_time = time.time()
 
         try:
-            plugin_name = plugin.name if hasattr(plugin, 'name') else 'unknown'
+            plugin_name = plugin.name if hasattr(plugin, "name") else "unknown"
         except Exception:
-            plugin_name = 'unknown'
+            plugin_name = "unknown"
 
-        result = PluginValidationResult(
-            plugin_name=plugin_name,
-            is_valid=True
-        )
+        result = PluginValidationResult(plugin_name=plugin_name, is_valid=True)
 
         try:
-            logger.debug(f"Validating interface compliance for plugin: {result.plugin_name}")
+            logger.debug(
+                f"Validating interface compliance for plugin: {result.plugin_name}"
+            )
 
             # Check required methods exist and are callable
             required_methods = [
-                'name', 'detect_requirements', 'generate_scaffold',
-                'define_oracles', 'get_quality_gates'
+                "name",
+                "detect_requirements",
+                "generate_scaffold",
+                "define_oracles",
+                "get_quality_gates",
             ]
 
             missing_methods = []
@@ -113,7 +123,7 @@ class PluginValidator:
                 method = getattr(plugin, method_name)
 
                 # Check if it's callable (for methods) or accessible (for properties)
-                if method_name == 'name':
+                if method_name == "name":
                     # Name should be a property or attribute
                     try:
                         # Try to access as property
@@ -146,21 +156,27 @@ class PluginValidator:
 
             if result.interface_compliance:
                 result.set_detail("interface_methods", "all required methods present")
-                logger.debug(f"Interface validation passed for plugin: {result.plugin_name}")
+                logger.debug(
+                    f"Interface validation passed for plugin: {result.plugin_name}"
+                )
             else:
-                logger.warning(f"Interface validation failed for plugin: {result.plugin_name}")
-
-            return result
+                logger.warning(
+                    f"Interface validation failed for plugin: {result.plugin_name}"
+                )
 
         except Exception as e:
-            logger.error(f"Interface validation error for plugin {result.plugin_name}: {e}")
+            logger.exception(f"Interface validation error for plugin {result.plugin_name}")
             result.add_error(f"Validation process failed: {e}")
             self._validation_stats["interface_violations"] += 1
+            return result
+        else:
             return result
         finally:
             result.validation_time_ms = (time.time() - start_time) * 1000
 
-    def validate_functionality(self, plugin: ApplicationPlugin) -> PluginValidationResult:
+    def validate_functionality(
+        self, plugin: ApplicationPlugin
+    ) -> PluginValidationResult:
         """
         Test basic plugin functionality with sample inputs.
 
@@ -173,18 +189,14 @@ class PluginValidator:
         Raises:
             PluginValidationError: If validation process fails
         """
-        import time
         start_time = time.time()
 
         try:
-            plugin_name = plugin.name if hasattr(plugin, 'name') else 'unknown'
+            plugin_name = plugin.name if hasattr(plugin, "name") else "unknown"
         except Exception:
-            plugin_name = 'unknown'
+            plugin_name = "unknown"
 
-        result = PluginValidationResult(
-            plugin_name=plugin_name,
-            is_valid=True
-        )
+        result = PluginValidationResult(plugin_name=plugin_name, is_valid=True)
 
         try:
             logger.debug(f"Validating functionality for plugin: {result.plugin_name}")
@@ -204,7 +216,7 @@ class PluginValidator:
                 "Build a web application with user authentication",
                 "Create a command-line tool for data processing",
                 "Develop a Python library for mathematical calculations",
-                "Design a game with multiple levels and scoring"
+                "Design a game with multiple levels and scoring",
             ]
 
             detection_results = []
@@ -220,7 +232,9 @@ class PluginValidator:
 
                 # Check if plugin detects at least one requirement type
                 if not any(detected for _, detected in detection_results):
-                    result.add_warning("Plugin doesn't detect any of the test requirements")
+                    result.add_warning(
+                        "Plugin doesn't detect any of the test requirements"
+                    )
 
             except Exception as e:
                 result.add_error(f"detect_requirements method failed: {e}")
@@ -251,7 +265,7 @@ class PluginValidator:
                     text="Test application requirements",
                     application_type=result.plugin_name,
                     features=["feature1", "feature2"],
-                    constraints=["constraint1"]
+                    constraints=["constraint1"],
                 )
 
                 # This is a basic test - we don't expect it to succeed fully,
@@ -261,11 +275,13 @@ class PluginValidator:
                     result.set_detail("scaffold_generation", "method callable")
 
                     # Basic validation of scaffold structure if returned
-                    if hasattr(scaffold, 'root_path') and hasattr(scaffold, 'files'):
+                    if hasattr(scaffold, "root_path") and hasattr(scaffold, "files"):
                         result.set_detail("scaffold_structure", "appears valid")
 
                 except NotImplementedError:
-                    result.add_warning("generate_scaffold not implemented (placeholder)")
+                    result.add_warning(
+                        "generate_scaffold not implemented (placeholder)"
+                    )
                 except Exception as e:
                     result.add_warning(f"generate_scaffold failed with test data: {e}")
 
@@ -274,18 +290,13 @@ class PluginValidator:
 
             # Test define_oracles method with mock project
             try:
-                import tempfile
-                from pathlib import Path
-
-                from repodiff.core import ProjectStructure
-
                 # Use proper temporary directory
                 temp_dir = tempfile.mkdtemp()
                 mock_project = ProjectStructure(
                     root_path=Path(temp_dir),
                     files={"test.py": "# test file"},
                     directories=["src", "tests"],
-                    dependencies=["pytest"]
+                    dependencies=["pytest"],
                 )
 
                 oracles = plugin.define_oracles(mock_project)
@@ -312,22 +323,28 @@ class PluginValidator:
             result.functionality_test = len(result.errors) == 0
 
             if result.functionality_test:
-                logger.debug(f"Functionality validation passed for plugin: {result.plugin_name}")
+                logger.debug(
+                    f"Functionality validation passed for plugin: {result.plugin_name}"
+                )
             else:
-                logger.warning(f"Functionality validation failed for plugin: {result.plugin_name}")
+                logger.warning(
+                    f"Functionality validation failed for plugin: {result.plugin_name}"
+                )
                 self._validation_stats["functionality_failures"] += 1
 
-            return result
-
         except Exception as e:
-            logger.error(f"Functionality validation error for plugin {result.plugin_name}: {e}")
+            logger.exception(f"Functionality validation error for plugin {result.plugin_name}")
             result.add_error(f"Functionality validation process failed: {e}")
             self._validation_stats["functionality_failures"] += 1
+            return result
+        else:
             return result
         finally:
             result.validation_time_ms = (time.time() - start_time) * 1000
 
-    def validate_metadata(self, plugin: ApplicationPlugin, expected_app_type: str) -> PluginValidationResult:
+    def validate_metadata(
+        self, plugin: ApplicationPlugin, expected_app_type: str
+    ) -> PluginValidationResult:
         """
         Validate plugin metadata consistency.
 
@@ -338,21 +355,19 @@ class PluginValidator:
         Returns:
             Validation result with metadata consistency details
         """
-        import time
         start_time = time.time()
 
         try:
-            plugin_name = plugin.name if hasattr(plugin, 'name') else 'unknown'
+            plugin_name = plugin.name if hasattr(plugin, "name") else "unknown"
         except Exception:
-            plugin_name = 'unknown'
+            plugin_name = "unknown"
 
-        result = PluginValidationResult(
-            plugin_name=plugin_name,
-            is_valid=True
-        )
+        result = PluginValidationResult(plugin_name=plugin_name, is_valid=True)
 
         try:
-            logger.debug(f"Validating metadata consistency for plugin: {result.plugin_name}")
+            logger.debug(
+                f"Validating metadata consistency for plugin: {result.plugin_name}"
+            )
 
             # Check name consistency
             try:
@@ -375,7 +390,7 @@ class PluginValidator:
             expected_patterns = [
                 f"{expected_app_type.title()}Plugin",
                 f"{expected_app_type.upper()}Plugin",
-                f"{expected_app_type}Plugin"
+                f"{expected_app_type}Plugin",
             ]
 
             name_follows_convention = any(
@@ -395,20 +410,26 @@ class PluginValidator:
             result.metadata_consistency = len(result.errors) == 0
 
             if result.metadata_consistency:
-                logger.debug(f"Metadata validation passed for plugin: {result.plugin_name}")
+                logger.debug(
+                    f"Metadata validation passed for plugin: {result.plugin_name}"
+                )
             else:
-                logger.warning(f"Metadata validation failed for plugin: {result.plugin_name}")
-
-            return result
+                logger.warning(
+                    f"Metadata validation failed for plugin: {result.plugin_name}"
+                )
 
         except Exception as e:
-            logger.error(f"Metadata validation error for plugin {result.plugin_name}: {e}")
+            logger.exception(f"Metadata validation error for plugin {result.plugin_name}")
             result.add_error(f"Metadata validation process failed: {e}")
+            return result
+        else:
             return result
         finally:
             result.validation_time_ms = (time.time() - start_time) * 1000
 
-    def validate_comprehensive(self, plugin: ApplicationPlugin, expected_app_type: str) -> PluginValidationResult:
+    def validate_comprehensive(
+        self, plugin: ApplicationPlugin, expected_app_type: str
+    ) -> PluginValidationResult:
         """
         Perform comprehensive validation including all checks.
 
@@ -419,10 +440,11 @@ class PluginValidator:
         Returns:
             Combined validation result from all checks
         """
-        import time
         start_time = time.time()
 
-        logger.info(f"Performing comprehensive validation for plugin: {expected_app_type}")
+        logger.info(
+            f"Performing comprehensive validation for plugin: {expected_app_type}"
+        )
 
         # Run all validation checks
         interface_result = self.validate_interface(plugin)
@@ -435,7 +457,7 @@ class PluginValidator:
             is_valid=True,
             interface_compliance=interface_result.interface_compliance,
             functionality_test=functionality_result.functionality_test,
-            metadata_consistency=metadata_result.metadata_consistency
+            metadata_consistency=metadata_result.metadata_consistency,
         )
 
         # Combine errors and warnings
@@ -449,15 +471,17 @@ class PluginValidator:
 
         # Combine validation details
         combined_result.validation_details.update(interface_result.validation_details)
-        combined_result.validation_details.update(functionality_result.validation_details)
+        combined_result.validation_details.update(
+            functionality_result.validation_details
+        )
         combined_result.validation_details.update(metadata_result.validation_details)
 
         # Set overall validity
         combined_result.is_valid = (
-            combined_result.interface_compliance and
-            combined_result.functionality_test and
-            combined_result.metadata_consistency and
-            len(combined_result.errors) == 0
+            combined_result.interface_compliance
+            and combined_result.functionality_test
+            and combined_result.metadata_consistency
+            and len(combined_result.errors) == 0
         )
 
         combined_result.validation_time_ms = (time.time() - start_time) * 1000
@@ -484,17 +508,23 @@ class PluginValidator:
             # Check detect_requirements signature
             detect_sig = inspect.signature(plugin.detect_requirements)
             if len(detect_sig.parameters) != 1:
-                errors.append("detect_requirements should take exactly 1 parameter (prd_text)")
+                errors.append(
+                    "detect_requirements should take exactly 1 parameter (prd_text)"
+                )
 
             # Check generate_scaffold signature
             scaffold_sig = inspect.signature(plugin.generate_scaffold)
             if len(scaffold_sig.parameters) != 1:
-                errors.append("generate_scaffold should take exactly 1 parameter (requirements)")
+                errors.append(
+                    "generate_scaffold should take exactly 1 parameter (requirements)"
+                )
 
             # Check define_oracles signature
             oracles_sig = inspect.signature(plugin.define_oracles)
             if len(oracles_sig.parameters) != 1:
-                errors.append("define_oracles should take exactly 1 parameter (project)")
+                errors.append(
+                    "define_oracles should take exactly 1 parameter (project)"
+                )
 
             # Check get_quality_gates signature
             gates_sig = inspect.signature(plugin.get_quality_gates)
@@ -518,5 +548,5 @@ class PluginValidator:
             "validations_failed": 0,
             "interface_violations": 0,
             "functionality_failures": 0,
-            "metadata_inconsistencies": 0
+            "metadata_inconsistencies": 0,
         }

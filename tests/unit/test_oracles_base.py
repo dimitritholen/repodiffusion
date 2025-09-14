@@ -1,8 +1,11 @@
 """
 Tests for the base oracle implementation.
 """
-import pytest
+
+import time
 from unittest.mock import Mock
+
+import pytest
 
 from repodiff.core import ProjectStructure, ValidationResult
 from repodiff.oracles.base import BaseOracle
@@ -19,7 +22,7 @@ class TestOracle(BaseOracle):
     def _execute_validation(self, project: ProjectStructure):
         """Execute validation with configurable results."""
         if self.raise_exception:
-            raise ValueError("Test validation error")
+            raise ValueError("")
         return self.validation_result
 
 
@@ -48,8 +51,7 @@ class TestBaseOracle:
     def test_validate_success(self, sample_project):
         """Test successful validation."""
         oracle = TestOracle(
-            "test_oracle",
-            validation_result=(True, [], [], {"success": True})
+            "test_oracle", validation_result=(True, [], [], {"success": True})
         )
 
         result = oracle.validate(sample_project)
@@ -66,7 +68,12 @@ class TestBaseOracle:
         """Test validation failure with errors."""
         oracle = TestOracle(
             "test_oracle",
-            validation_result=(False, ["Error 1", "Error 2"], ["Warning 1"], {"failed": True})
+            validation_result=(
+                False,
+                ["Error 1", "Error 2"],
+                ["Warning 1"],
+                {"failed": True},
+            ),
         )
 
         result = oracle.validate(sample_project)
@@ -83,7 +90,12 @@ class TestBaseOracle:
         """Test validation success with warnings."""
         oracle = TestOracle(
             "test_oracle",
-            validation_result=(True, [], ["Warning 1", "Warning 2"], {"warnings_only": True})
+            validation_result=(
+                True,
+                [],
+                ["Warning 1", "Warning 2"],
+                {"warnings_only": True},
+            ),
         )
 
         result = oracle.validate(sample_project)
@@ -113,7 +125,7 @@ class TestBaseOracle:
         oracle = TestOracle("test_oracle")
 
         # Mock time to ensure execution time is measured
-        import time
+
         start_time = time.time()
         result = oracle.validate(sample_project)
         end_time = time.time()
@@ -125,7 +137,7 @@ class TestBaseOracle:
         """Test multiple validation calls return consistent results."""
         oracle = TestOracle(
             "test_oracle",
-            validation_result=(True, [], ["Consistent warning"], {"test": "data"})
+            validation_result=(True, [], ["Consistent warning"], {"test": "data"}),
         )
 
         result1 = oracle.validate(sample_project)
@@ -145,10 +157,7 @@ class TestBaseOracle:
 
     def test_validate_with_empty_lists(self, sample_project):
         """Test validation with empty errors and warnings."""
-        oracle = TestOracle(
-            "test_oracle",
-            validation_result=(True, [], [], {})
-        )
+        oracle = TestOracle("test_oracle", validation_result=(True, [], [], {}))
 
         result = oracle.validate(sample_project)
 
@@ -162,12 +171,11 @@ class TestBaseOracle:
         complex_details = {
             "metrics": {"lines": 100, "functions": 10},
             "files_checked": ["main.py", "utils.py"],
-            "nested": {"level1": {"level2": "value"}}
+            "nested": {"level1": {"level2": "value"}},
         }
 
         oracle = TestOracle(
-            "test_oracle",
-            validation_result=(True, [], [], complex_details)
+            "test_oracle", validation_result=(True, [], [], complex_details)
         )
 
         result = oracle.validate(sample_project)

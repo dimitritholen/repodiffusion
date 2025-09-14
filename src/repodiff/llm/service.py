@@ -6,6 +6,7 @@ abstracting away the low-level API details and providing application-specific
 functionality for code generation and analysis.
 """
 
+import json
 import logging
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional
@@ -211,7 +212,6 @@ Follow these principles:
 - Structure code for maintainability and testability
 
 Generate code that directly addresses the requirements. Focus on correctness and clarity.""",
-
             "requirements_analysis": """You are an expert business analyst and software architect.
 
 Analyze the provided requirements and extract:
@@ -222,7 +222,6 @@ Analyze the provided requirements and extract:
 - Potential risks and considerations
 
 Provide structured, actionable analysis that can guide implementation decisions.""",
-
             "code_improvement": """You are an expert code reviewer and software engineer.
 
 Analyze the provided code and error messages, then suggest specific improvements:
@@ -232,7 +231,7 @@ Analyze the provided code and error messages, then suggest specific improvements
 - Enhance error handling and robustness
 - Maintain existing functionality while fixing problems
 
-Provide clear, implementable suggestions with explanations."""
+Provide clear, implementable suggestions with explanations.""",
         }
 
     async def generate_code(
@@ -267,24 +266,24 @@ Provide clear, implementable suggestions with explanations."""
                     completion_tokens=response.eval_count,
                     total_duration_ms=(
                         response.total_duration / 1_000_000
-                        if response.total_duration else None
+                        if response.total_duration
+                        else None
                     ),
                     context_used=context or {},
                 )
 
         except (OllamaConnectionError, OllamaModelNotFoundError) as e:
-            logger.error(f"Ollama error during code generation: {e}")
+            logger.exception("Ollama error during code generation")
             raise LLMServiceError(
-                f"Code generation failed: {e!s}",
+                "",
                 operation="generate_code",
-                service_context={"prompt": prompt[:100], "model": model_name}
+                service_context={"prompt": prompt[:100], "model": model_name},
             ) from e
 
         except Exception as e:
-            logger.error(f"Unexpected error during code generation: {e}")
+            logger.exception("Unexpected error during code generation")
             raise LLMServiceError(
-                f"Unexpected error in code generation: {e!s}",
-                operation="generate_code"
+                "", operation="generate_code"
             ) from e
 
     async def analyze_requirements(
@@ -312,7 +311,6 @@ Provide clear, implementable suggestions with explanations."""
 
                 # Attempt to parse structured response
                 try:
-                    import json
                     analysis_result: Dict[str, Any] = json.loads(response.response)
                 except json.JSONDecodeError:
                     # Fallback to text response
@@ -325,10 +323,9 @@ Provide clear, implementable suggestions with explanations."""
                 return analysis_result
 
         except Exception as e:
-            logger.error(f"Requirements analysis failed: {e}")
+            logger.exception("Requirements analysis failed")
             raise LLMServiceError(
-                f"Requirements analysis failed: {e!s}",
-                operation="analyze_requirements"
+                "", operation="analyze_requirements"
             ) from e
 
     async def suggest_improvements(
@@ -359,7 +356,8 @@ Provide clear, implementable suggestions with explanations."""
                     completion_tokens=response.eval_count,
                     total_duration_ms=(
                         response.total_duration / 1_000_000
-                        if response.total_duration else None
+                        if response.total_duration
+                        else None
                     ),
                     context_used={
                         "error_count": len(errors),
@@ -369,10 +367,9 @@ Provide clear, implementable suggestions with explanations."""
                 )
 
         except Exception as e:
-            logger.error(f"Code improvement suggestion failed: {e}")
+            logger.exception("Code improvement suggestion failed")
             raise LLMServiceError(
-                f"Code improvement failed: {e!s}",
-                operation="suggest_improvements"
+                "", operation="suggest_improvements"
             ) from e
 
     async def health_check(self) -> HealthCheckResponse:
@@ -392,16 +389,22 @@ Provide clear, implementable suggestions with explanations."""
                     default_model_ready = False
 
                 return HealthCheckResponse(
-                    status="healthy" if health_info["status"] == "healthy" else "unhealthy",
+                    status=(
+                        "healthy" if health_info["status"] == "healthy" else "unhealthy"
+                    ),
                     ollama_available=health_info["status"] == "healthy",
                     models_available=model_names,
                     default_model_ready=default_model_ready,
                     response_time_ms=health_info.get("response_time_ms"),
-                    error_message=health_info.get("error") if health_info["status"] != "healthy" else None,
+                    error_message=(
+                        health_info.get("error")
+                        if health_info["status"] != "healthy"
+                        else None
+                    ),
                 )
 
         except Exception as e:
-            logger.error(f"Health check failed: {e}")
+            logger.exception("Health check failed")
             return HealthCheckResponse(
                 status="unhealthy",
                 ollama_available=False,
@@ -418,10 +421,9 @@ Provide clear, implementable suggestions with explanations."""
                 return [model.name for model in models]
 
         except Exception as e:
-            logger.error(f"Failed to get available models: {e}")
+            logger.exception("Failed to get available models")
             raise LLMServiceError(
-                f"Failed to retrieve models: {e!s}",
-                operation="get_available_models"
+                "", operation="get_available_models"
             ) from e
 
     async def generate_application_code(
@@ -437,7 +439,7 @@ Provide clear, implementable suggestions with explanations."""
             enhanced_prompt = self.prompt_engineer.generate_prompt(
                 operation_type=operation_type,
                 application_type=application_type,
-                context=context
+                context=context,
             )
 
             # Use specified model or default
@@ -467,13 +469,15 @@ Provide clear, implementable suggestions with explanations."""
 
                 # Create generation response with enhanced metadata
                 context_data = context.custom_context if context else {}
-                context_data.update({
-                    "operation_type": operation_type.value,
-                    "application_type": application_type,
-                    "enhanced_prompt_used": True,
-                    "temperature": enhanced_prompt.temperature,
-                    "max_tokens": enhanced_prompt.max_tokens,
-                })
+                context_data.update(
+                    {
+                        "operation_type": operation_type.value,
+                        "application_type": application_type,
+                        "enhanced_prompt_used": True,
+                        "temperature": enhanced_prompt.temperature,
+                        "max_tokens": enhanced_prompt.max_tokens,
+                    }
+                )
 
                 return GenerationResponse(
                     generated_text=response.response,
@@ -482,41 +486,42 @@ Provide clear, implementable suggestions with explanations."""
                     completion_tokens=response.eval_count,
                     total_duration_ms=(
                         response.total_duration / 1_000_000
-                        if response.total_duration else None
+                        if response.total_duration
+                        else None
                     ),
                     context_used=context_data,
                 )
 
         except ValueError as e:
             # Handle prompt engineering errors (unsupported app type, etc.)
-            logger.error(f"Prompt engineering error: {e}")
+            logger.exception("Prompt engineering error")
             raise LLMServiceError(
-                f"Prompt generation failed: {e!s}",
+                "",
                 operation="generate_application_code",
                 service_context={
                     "operation_type": operation_type.value,
                     "application_type": application_type,
-                    "model": model_name
-                }
+                    "model": model_name,
+                },
             ) from e
 
         except (OllamaConnectionError, OllamaModelNotFoundError) as e:
-            logger.error(f"Ollama error during application code generation: {e}")
+            logger.exception("Ollama error during application code generation")
             raise LLMServiceError(
-                f"Application code generation failed: {e!s}",
+                "",
                 operation="generate_application_code",
                 service_context={
                     "operation_type": operation_type.value,
                     "application_type": application_type,
-                    "model": model_name
-                }
+                    "model": model_name,
+                },
             ) from e
 
         except Exception as e:
-            logger.error(f"Unexpected error during application code generation: {e}")
+            logger.exception("Unexpected error during application code generation")
             raise LLMServiceError(
-                f"Unexpected error in application code generation: {e!s}",
-                operation="generate_application_code"
+                "",
+                operation="generate_application_code",
             ) from e
 
     async def generate_complete_application(
@@ -553,39 +558,34 @@ Provide clear, implementable suggestions with explanations."""
                 f"files={parsed_response.extracted_application.total_files if parsed_response.extracted_application else 0}"
             )
 
-            return parsed_response
-
         except LLMServiceError:
             # Re-raise LLMServiceError from generate_application_code
             raise
 
         except Exception as e:
-            logger.error(f"Unexpected error during complete application generation: {e}")
+            logger.exception("Unexpected error during complete application generation")
             raise LLMServiceError(
-                f"Complete application generation failed: {e!s}",
+                "",
                 operation="generate_complete_application",
                 service_context={
                     "operation_type": operation_type.value,
                     "application_type": application_type,
                     "model": model or self.config.default_model,
-                }
+                },
             ) from e
+        else:
+            return parsed_response
 
     def get_supported_application_types(self) -> List[str]:
         """Get list of application types supported by the prompt engineer."""
         return self.prompt_engineer.get_available_applications()
 
     def create_prompt_context(
-        self,
-        operation_type: OperationType,
-        application_type: str,
-        **kwargs: Any
+        self, operation_type: OperationType, application_type: str, **kwargs: Any
     ) -> PromptContext:
         """Create a prompt context for application-aware generation."""
         return self.prompt_engineer.create_context(
-            operation_type=operation_type,
-            application_type=application_type,
-            **kwargs
+            operation_type=operation_type, application_type=application_type, **kwargs
         )
 
     def _build_code_generation_prompt(

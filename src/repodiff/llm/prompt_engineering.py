@@ -76,27 +76,32 @@ class ApplicationPromptStrategy(ABC):
         pass
 
     @abstractmethod
-    def generate_requirements_analysis_prompt(self, context: PromptContext) -> EnhancedPrompt:
+    def generate_requirements_analysis_prompt(
+        self, context: PromptContext
+    ) -> EnhancedPrompt:
         """Generate prompt for requirements analysis."""
         pass
 
     def generate_architecture_prompt(self, context: PromptContext) -> EnhancedPrompt:
         """Generate prompt for architecture design (default implementation)."""
-        system_prompt = f"""You are an expert software architect specializing in {self.application_type} applications.
+        app_type = self.application_type
+        system_prompt = (
+            f"You are an expert software architect specializing in {app_type} applications.\n\n"
+            "Analyze the requirements and design a clean, maintainable architecture "
+            "following these principles:\n"
+            "- Single Responsibility Principle\n"
+            "- Open/Closed Principle\n"
+            "- Dependency Inversion\n"
+            "- Clear separation of concerns\n"
+            "- Testability and maintainability\n\n"
+            "Provide a structured architecture design with clear module boundaries "
+            "and interfaces."
+        )
 
-Analyze the requirements and design a clean, maintainable architecture following these principles:
-- Single Responsibility Principle
-- Open/Closed Principle
-- Dependency Inversion
-- Clear separation of concerns
-- Testability and maintainability
-
-Provide a structured architecture design with clear module boundaries and interfaces."""
-
-        user_prompt = f"""Design an architecture for this {self.application_type} application:
+        user_prompt = f"""Design an architecture for this {app_type} application:
 
 Requirements:
-{context.requirements.text if context.requirements else 'No specific requirements provided'}
+{context.requirements.text if context.requirements else "No specific requirements provided"}
 
 Please provide:
 1. High-level architecture overview
@@ -106,13 +111,13 @@ Please provide:
 5. Technology stack recommendations
 6. Testing strategy
 
-Focus on clean architecture patterns suitable for {self.application_type} applications."""
+Focus on clean architecture patterns suitable for {app_type} applications."""
 
         return EnhancedPrompt(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.3,  # Lower temperature for architectural decisions
-            format_instruction="json"
+            format_instruction="json",
         )
 
 
@@ -144,7 +149,9 @@ Follow these principles:
 
         features_text = ""
         if context.requirements and context.requirements.features:
-            features_text = "\nKey features to implement:\n" + "\n".join(f"- {feature}" for feature in context.requirements.features)
+            features_text = "\nKey features to implement:\n" + "\n".join(
+                f"- {feature}" for feature in context.requirements.features
+            )
 
         user_prompt = f"""Generate a complete web application scaffold with the following requirements:
 
@@ -168,7 +175,7 @@ Structure the response as a complete project with clear file organization."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.2,
-            max_tokens=4000
+            max_tokens=4000,
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -211,9 +218,7 @@ Provide specific improvements for:
 Return only the improved code with clear explanations for changes made."""
 
         return EnhancedPrompt(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.1
+            system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1
         )
 
     def generate_error_fixing_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -249,10 +254,12 @@ Return the corrected code with detailed explanations."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.1,
-            max_tokens=3000
+            max_tokens=3000,
         )
 
-    def generate_requirements_analysis_prompt(self, context: PromptContext) -> EnhancedPrompt:
+    def generate_requirements_analysis_prompt(
+        self, context: PromptContext
+    ) -> EnhancedPrompt:
         system_prompt = """You are an expert web application analyst and architect.
 
 Analyze requirements for web applications considering:
@@ -285,7 +292,7 @@ Format the response as structured JSON with clear categorization."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.3,
-            format_instruction="json"
+            format_instruction="json",
         )
 
 
@@ -337,7 +344,7 @@ Structure as a complete Python package with proper CLI patterns."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.2,
-            max_tokens=3500
+            max_tokens=3500,
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -374,9 +381,7 @@ Provide improvements for:
 Return improved code with explanations for changes."""
 
         return EnhancedPrompt(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.1
+            system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1
         )
 
     def generate_error_fixing_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -410,12 +415,12 @@ For each error:
 Return corrected code with detailed explanations."""
 
         return EnhancedPrompt(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.1
+            system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1
         )
 
-    def generate_requirements_analysis_prompt(self, context: PromptContext) -> EnhancedPrompt:
+    def generate_requirements_analysis_prompt(
+        self, context: PromptContext
+    ) -> EnhancedPrompt:
         system_prompt = """You are an expert CLI application analyst.
 
 Analyze requirements for command-line tools considering:
@@ -447,7 +452,7 @@ Format as structured JSON analysis."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.3,
-            format_instruction="json"
+            format_instruction="json",
         )
 
 
@@ -500,7 +505,7 @@ Structure as a publishable Python package with professional standards."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.2,
-            max_tokens=3500
+            max_tokens=3500,
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -537,9 +542,7 @@ Provide improvements for:
 Return improved code with detailed explanations."""
 
         return EnhancedPrompt(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.1
+            system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1
         )
 
     def generate_error_fixing_prompt(self, context: PromptContext) -> EnhancedPrompt:
@@ -573,12 +576,12 @@ For each error:
 Return corrected code with comprehensive explanations."""
 
         return EnhancedPrompt(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.1
+            system_prompt=system_prompt, user_prompt=user_prompt, temperature=0.1
         )
 
-    def generate_requirements_analysis_prompt(self, context: PromptContext) -> EnhancedPrompt:
+    def generate_requirements_analysis_prompt(
+        self, context: PromptContext
+    ) -> EnhancedPrompt:
         system_prompt = """You are an expert library analyst and API designer.
 
 Analyze requirements for library development considering:
@@ -610,7 +613,7 @@ Format as structured JSON analysis."""
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=0.3,
-            format_instruction="json"
+            format_instruction="json",
         )
 
 
@@ -624,7 +627,9 @@ class PromptEngineer:
         # Register default strategies
         self._register_default_strategies()
 
-        logger.info(f"Initialized PromptEngineer with {len(self._strategies)} strategies")
+        logger.info(
+            f"Initialized PromptEngineer with {len(self._strategies)} strategies"
+        )
 
     def _register_default_strategies(self) -> None:
         """Register the default application prompt strategies."""
@@ -651,7 +656,7 @@ class PromptEngineer:
         self,
         operation_type: OperationType,
         application_type: str,
-        context: Optional[PromptContext] = None
+        context: Optional[PromptContext] = None,
     ) -> EnhancedPrompt:
         """
         Generate application-aware prompt for specified operation.
@@ -669,27 +674,21 @@ class PromptEngineer:
         """
         if application_type not in self._strategies:
             available = ", ".join(self.get_available_applications())
-            raise ValueError(
-                f"Unsupported application type '{application_type}'. "
-                f"Available types: {available}"
-            )
+            raise ValueError("")
 
         strategy = self._strategies[application_type]
 
         # Create default context if none provided
         if context is None:
             context = PromptContext(
-                operation_type=operation_type,
-                application_type=application_type
+                operation_type=operation_type, application_type=application_type
             )
         else:
             # Ensure context has correct operation and application type
             context.operation_type = operation_type
             context.application_type = application_type
 
-        logger.debug(
-            f"Generating {operation_type.value} prompt for {application_type}"
-        )
+        logger.debug(f"Generating {operation_type.value} prompt for {application_type}")
 
         # Delegate to appropriate strategy method
         if operation_type == OperationType.SCAFFOLD_GENERATION:
@@ -703,7 +702,7 @@ class PromptEngineer:
         elif operation_type == OperationType.ARCHITECTURE_DESIGN:
             return strategy.generate_architecture_prompt(context)
         else:
-            raise ValueError(f"Unsupported operation type: {operation_type}")
+            raise ValueError("")
 
     def create_context(
         self,
@@ -713,7 +712,7 @@ class PromptEngineer:
         existing_code: Optional[str] = None,
         errors: Optional[List[str]] = None,
         iteration_count: int = 0,
-        custom_context: Optional[Dict[str, Any]] = None
+        custom_context: Optional[Dict[str, Any]] = None,
     ) -> PromptContext:
         """Create a prompt context with the provided parameters."""
         return PromptContext(
@@ -723,5 +722,5 @@ class PromptEngineer:
             existing_code=existing_code,
             errors=errors or [],
             iteration_count=iteration_count,
-            custom_context=custom_context or {}
+            custom_context=custom_context or {},
         )

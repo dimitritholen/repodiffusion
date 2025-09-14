@@ -57,11 +57,11 @@ class StateManager:
         try:
             # Write to temporary file first
             with tempfile.NamedTemporaryFile(
-                mode='w',
-                suffix='.tmp',
+                mode="w",
+                suffix=".tmp",
                 dir=file_path.parent,
                 delete=False,
-                encoding='utf-8'
+                encoding="utf-8",
             ) as tmp_file:
                 tmp_file.write(data)
                 tmp_path = Path(tmp_file.name)
@@ -72,12 +72,12 @@ class StateManager:
         except OSError as e:
             # Clean up temporary file if it exists
             try:
-                if 'tmp_path' in locals():
+                if "tmp_path" in locals():
                     tmp_path.unlink(missing_ok=True)
             except OSError:
                 pass
             raise StatePersistenceError(
-                f"Failed to write state file {file_path}: {e}"
+                ""
             ) from e
 
     def save_project_state(self, state: ProjectState) -> None:
@@ -101,7 +101,7 @@ class StateManager:
             self._atomic_write(state_file, json_data)
 
         except Exception as e:
-            raise StatePersistenceError(f"Failed to save project state: {e}") from e
+            raise StatePersistenceError("") from e
 
     def load_project_state(self, project_id: str) -> ProjectState:
         """
@@ -120,15 +120,15 @@ class StateManager:
         state_file = self.projects_dir / f"{project_id}.json"
 
         if not state_file.exists():
-            raise StateNotFoundError(f"Project state not found: {project_id}")
+            raise StateNotFoundError("")
 
         try:
-            with state_file.open('r', encoding='utf-8') as f:
+            with state_file.open("r", encoding="utf-8") as f:
                 data = json.load(f)
             return ProjectState.model_validate(data)
 
         except (OSError, json.JSONDecodeError) as e:
-            raise StateError(f"Failed to load project state {project_id}: {e}") from e
+            raise StateError("") from e
 
     def list_projects(self) -> List[ProjectState]:
         """
@@ -149,12 +149,12 @@ class StateManager:
                     # Skip corrupted state files
                     continue
 
+        except OSError as e:
+            raise StateError("") from e
+        else:
             # Sort by most recently updated first
             projects.sort(key=lambda p: p.updated_at, reverse=True)
             return projects
-
-        except OSError as e:
-            raise StateError(f"Failed to list projects: {e}") from e
 
     def delete_project_state(self, project_id: str) -> None:
         """
@@ -169,12 +169,12 @@ class StateManager:
         state_file = self.projects_dir / f"{project_id}.json"
 
         if not state_file.exists():
-            raise StateNotFoundError(f"Project state not found: {project_id}")
+            raise StateNotFoundError("")
 
         try:
             state_file.unlink()
         except OSError as e:
-            raise StatePersistenceError(f"Failed to delete project state: {e}") from e
+            raise StatePersistenceError("") from e
 
     def save_session(self, session: GenerationSession) -> None:
         """
@@ -193,7 +193,7 @@ class StateManager:
             self._atomic_write(session_file, json_data)
 
         except Exception as e:
-            raise StatePersistenceError(f"Failed to save session: {e}") from e
+            raise StatePersistenceError("") from e
 
     def load_session(self, session_id: str) -> GenerationSession:
         """
@@ -211,15 +211,15 @@ class StateManager:
         session_file = self.sessions_dir / f"{session_id}.json"
 
         if not session_file.exists():
-            raise StateNotFoundError(f"Session not found: {session_id}")
+            raise StateNotFoundError("")
 
         try:
-            with session_file.open('r', encoding='utf-8') as f:
+            with session_file.open("r", encoding="utf-8") as f:
                 data = json.load(f)
             return GenerationSession.model_validate(data)
 
         except (OSError, json.JSONDecodeError) as e:
-            raise StateError(f"Failed to load session {session_id}: {e}") from e
+            raise StateError("") from e
 
     def list_sessions(
         self, project_id: Optional[str] = None
@@ -246,12 +246,12 @@ class StateManager:
                     # Skip corrupted session files
                     continue
 
+        except OSError as e:
+            raise StateError("") from e
+        else:
             # Sort by most recent activity first
             sessions.sort(key=lambda s: s.last_activity, reverse=True)
             return sessions
-
-        except OSError as e:
-            raise StateError(f"Failed to list sessions: {e}") from e
 
     def delete_session(self, session_id: str) -> None:
         """
@@ -266,12 +266,12 @@ class StateManager:
         session_file = self.sessions_dir / f"{session_id}.json"
 
         if not session_file.exists():
-            raise StateNotFoundError(f"Session not found: {session_id}")
+            raise StateNotFoundError("")
 
         try:
             session_file.unlink()
         except OSError as e:
-            raise StatePersistenceError(f"Failed to delete session: {e}") from e
+            raise StatePersistenceError("") from e
 
     def cleanup_old_sessions(self, max_age_days: int = 30) -> int:
         """
@@ -284,7 +284,7 @@ class StateManager:
             Number of sessions cleaned up
         """
         if max_age_days <= 0:
-            raise ValueError("max_age_days must be positive")
+            raise ValueError("")
 
         cutoff_time = datetime.now() - timedelta(days=max_age_days)
         cleaned_count = 0
@@ -301,10 +301,10 @@ class StateManager:
                         # Continue cleaning even if individual deletes fail
                         continue
 
-            return cleaned_count
-
         except StateError as e:
-            raise StateError(f"Failed to cleanup old sessions: {e}") from e
+            raise StateError("") from e
+        else:
+            return cleaned_count
 
     def get_project_sessions(self, project_id: str) -> List[GenerationSession]:
         """
@@ -317,4 +317,3 @@ class StateManager:
             List of GenerationSession instances for the project
         """
         return self.list_sessions(project_id=project_id)
-

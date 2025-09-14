@@ -9,8 +9,7 @@ structured formats for further processing.
 import json
 import logging
 import re
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Pattern, Tuple
+from typing import Any, Dict, List, Optional, Pattern
 
 from .models import (
     ApplicationGenerationResponse,
@@ -21,6 +20,11 @@ from .models import (
     FileType,
     GenerationResponse,
 )
+
+# Constants for port validation and file detection
+MIN_VALID_PORT = 1000  # Minimum port number for applications
+MAX_VALID_PORT = 65535  # Maximum valid port number
+MIN_FILES_FOR_MULTI_FILE_APP = 3  # Minimum files to consider multi-file app
 
 logger = logging.getLogger(__name__)
 
@@ -93,17 +97,19 @@ class ApplicationResponseParser:
                         break
                     else:
                         # Strategy returned None or empty result
-                        parsing_errors.append(f"{strategy.__name__}: No valid application extracted")
+                        parsing_errors.append(
+                            f"{strategy.__name__}: No valid application extracted"
+                        )
                 except Exception as e:
                     logger.debug(f"Strategy {strategy.__name__} failed: {e}")
-                    parsing_errors.append(f"{strategy.__name__}: {str(e)}")
+                    parsing_errors.append(f"{strategy.__name__}: {e!s}")
 
             if not parsing_success:
                 logger.warning("All parsing strategies failed")
 
         except Exception as e:
-            logger.error(f"Critical error during response parsing: {e}")
-            parsing_errors.append(f"Critical error: {str(e)}")
+            logger.exception("Critical error during response parsing")
+            parsing_errors.append(f"Critical error: {e!s}")
 
         return ApplicationGenerationResponse(
             raw_response=response,
@@ -122,7 +128,7 @@ class ApplicationResponseParser:
         logger.debug("Attempting structured JSON parsing")
 
         # Look for JSON structure in the response
-        json_pattern = r'```json\s*(\{.*?\})\s*```'
+        json_pattern = r"```json\s*(\{.*?\})\s*```"
         json_match = re.search(json_pattern, response_text, re.DOTALL)
 
         if not json_match:
@@ -152,9 +158,9 @@ class ApplicationResponseParser:
 
         # Extract metadata section if present
         metadata_match = re.search(
-            r'#{1,3}\s*(?:metadata|application|info|details)[\s:]*\n(.*?)(?=#{1,3}|$)',
+            r"#{1,3}\s*(?:metadata|application|info|details)[\s:]*\n(.*?)(?=#{1,3}|$)",
             response_text,
-            re.IGNORECASE | re.DOTALL
+            re.IGNORECASE | re.DOTALL,
         )
 
         if metadata_match:
@@ -177,7 +183,7 @@ class ApplicationResponseParser:
         confidence = 0.8  # High confidence when metadata is present
 
         # Check if there are ANY markdown headers, not just metadata-specific ones
-        has_any_headers = bool(re.search(r'#{1,3}\s+[^\n]+', response_text))
+        has_any_headers = bool(re.search(r"#{1,3}\s+[^\n]+", response_text))
 
         if not metadata_info and not has_any_headers:
             warnings.append("Limited metadata - code blocks only parsing used")
@@ -225,7 +231,9 @@ class ApplicationResponseParser:
         files = []
 
         # Pattern to match code blocks with optional file paths
-        code_block_pattern = r'```(?:(\w+)\s*)?(?:(?:file|path):\s*([^\n]+)\s*)?\n(.*?)\n```'
+        code_block_pattern = (
+            r"```(?:(\w+)\s*)?(?:(?:file|path):\s*([^\n]+)\s*)?\n(.*?)\n```"
+        )
 
         matches = re.findall(code_block_pattern, text, re.DOTALL)
 
@@ -250,7 +258,9 @@ class ApplicationResponseParser:
                     content=content.strip(),
                     file_type=file_type,
                     language=language or None,
-                    dependencies=self._extract_dependencies_from_content(content, file_type),
+                    dependencies=self._extract_dependencies_from_content(
+                        content, file_type
+                    ),
                     is_executable=self._is_executable_file(path),
                 )
                 files.append(extracted_file)
@@ -289,7 +299,9 @@ class ApplicationResponseParser:
                 # Get dependencies from file data or extract from content
                 file_dependencies = file_data.get("dependencies", [])
                 if not file_dependencies:
-                    file_dependencies = self._extract_dependencies_from_content(content, file_type)
+                    file_dependencies = self._extract_dependencies_from_content(
+                        content, file_type
+                    )
 
                 extracted_file = ExtractedFile(
                     path=path,
@@ -310,7 +322,9 @@ class ApplicationResponseParser:
             app_metadata = ApplicationMetadata(
                 name=metadata_dict.get("name", "extracted-application"),
                 description=metadata_dict.get("description"),
-                application_type=metadata_dict.get("type", expected_app_type or "unknown"),
+                application_type=metadata_dict.get(
+                    "type", expected_app_type or "unknown"
+                ),
                 version=metadata_dict.get("version", "0.1.0"),
                 dependencies=metadata_dict.get("dependencies", {}),
                 environment_requirements=metadata_dict.get("environment", {}),
@@ -329,8 +343,8 @@ class ApplicationResponseParser:
                 extraction_confidence=0.9,
             )
 
-        except Exception as e:
-            logger.error(f"Error extracting from JSON structure: {e}")
+        except Exception:
+            logger.exception("Error extracting from JSON structure")
             return None
 
     def _detect_file_type(
@@ -364,12 +378,20 @@ class ApplicationResponseParser:
 
         # Content-based detection
         content_indicators = {
-            FileType.JSON: [r'^\s*[\{\[]', r'"\w+":\s*["\{\[]'],
-            FileType.HTML: [r'<!DOCTYPE\s+html', r'<html', r'<body', r'<div'],
-            FileType.CSS: [r'[#\.]\w+\s*\{', r'\w+:\s*[\w\#]'],
-            FileType.PYTHON: [r'^\s*import\s+', r'^\s*from\s+\w+\s+import', r'def\s+\w+\('],
-            FileType.JAVASCRIPT: [r'function\s+\w+', r'const\s+\w+\s*=', r'require\([\'"]'],
-            FileType.DOCKERFILE: [r'^FROM\s+\w', r'^RUN\s+', r'^COPY\s+'],
+            FileType.JSON: [r"^\s*[\{\[]", r'"\w+":\s*["\{\[]'],
+            FileType.HTML: [r"<!DOCTYPE\s+html", r"<html", r"<body", r"<div"],
+            FileType.CSS: [r"[#\.]\w+\s*\{", r"\w+:\s*[\w\#]"],
+            FileType.PYTHON: [
+                r"^\s*import\s+",
+                r"^\s*from\s+\w+\s+import",
+                r"def\s+\w+\(",
+            ],
+            FileType.JAVASCRIPT: [
+                r"function\s+\w+",
+                r"const\s+\w+\s*=",
+                r'require\([\'"]',
+            ],
+            FileType.DOCKERFILE: [r"^FROM\s+\w", r"^RUN\s+", r"^COPY\s+"],
         }
 
         for file_type, patterns in content_indicators.items():
@@ -387,8 +409,8 @@ class ApplicationResponseParser:
         if file_type == FileType.PYTHON:
             # Python imports
             import_patterns = [
-                r'^\s*import\s+([^\s#]+)',
-                r'^\s*from\s+([^\s#]+)\s+import',
+                r"^\s*import\s+([^\s#]+)",
+                r"^\s*from\s+([^\s#]+)\s+import",
             ]
             for pattern in import_patterns:
                 matches = re.findall(pattern, content, re.MULTILINE)
@@ -439,18 +461,20 @@ class ApplicationResponseParser:
     def _build_code_block_patterns(self) -> List[Pattern[str]]:
         """Build regex patterns for detecting code blocks."""
         return [
-            re.compile(r'```(\w+)\s+(?:file|path):\s*([^\n]+)\n(.*?)\n```', re.DOTALL),
-            re.compile(r'```(\w+)\n(.*?)\n```', re.DOTALL),
-            re.compile(r'```\n(.*?)\n```', re.DOTALL),
+            re.compile(r"```(\w+)\s+(?:file|path):\s*([^\n]+)\n(.*?)\n```", re.DOTALL),
+            re.compile(r"```(\w+)\n(.*?)\n```", re.DOTALL),
+            re.compile(r"```\n(.*?)\n```", re.DOTALL),
         ]
 
     def _build_metadata_patterns(self) -> Dict[str, Pattern[str]]:
         """Build patterns for extracting metadata from text."""
         return {
-            "name": re.compile(r'(?:name|title|project):\s*([^\n]+)', re.IGNORECASE),
-            "description": re.compile(r'(?:description|summary):\s*([^\n]+)', re.IGNORECASE),
-            "type": re.compile(r'(?:type|kind|category):\s*([^\n]+)', re.IGNORECASE),
-            "version": re.compile(r'version:\s*([^\n]+)', re.IGNORECASE),
+            "name": re.compile(r"(?:name|title|project):\s*([^\n]+)", re.IGNORECASE),
+            "description": re.compile(
+                r"(?:description|summary):\s*([^\n]+)", re.IGNORECASE
+            ),
+            "type": re.compile(r"(?:type|kind|category):\s*([^\n]+)", re.IGNORECASE),
+            "version": re.compile(r"version:\s*([^\n]+)", re.IGNORECASE),
         }
 
     def _extract_metadata_from_text(self, text: str) -> Dict[str, str]:
@@ -478,7 +502,11 @@ class ApplicationResponseParser:
                 # Group by likely package manager
                 if file.file_type == FileType.PYTHON:
                     all_dependencies.setdefault("pip", []).extend(file.dependencies)
-                elif file.file_type in [FileType.JAVASCRIPT, FileType.TYPESCRIPT, FileType.JSON]:
+                elif file.file_type in [
+                    FileType.JAVASCRIPT,
+                    FileType.TYPESCRIPT,
+                    FileType.JSON,
+                ]:
                     # JSON files are often package.json with npm dependencies
                     all_dependencies.setdefault("npm", []).extend(file.dependencies)
 
@@ -505,9 +533,12 @@ class ApplicationResponseParser:
             name_lower = file.path.lower()
 
             # Common entry point patterns
-            if name_lower in ["main.py", "app.py", "__main__.py", "run.py"]:
-                entry_points["main"] = file.path
-            elif name_lower in ["index.js", "main.js", "app.js", "server.js"]:
+            if name_lower in [
+                "main.py",
+                "app.py",
+                "__main__.py",
+                "run.py",
+            ] or name_lower in ["index.js", "main.js", "app.js", "server.js"]:
                 entry_points["main"] = file.path
             elif name_lower in ["index.html", "main.html"]:
                 entry_points["web"] = file.path
@@ -522,10 +553,10 @@ class ApplicationResponseParser:
         """Detect ports used by the application from file contents."""
         ports = []
         port_patterns = [
-            r'port\s*[=:]\s*(\d+)',
-            r'PORT\s*[=:]\s*(\d+)',
-            r'listen\(\s*(\d+)',
-            r':(\d{4,5})',  # Common port format
+            r"port\s*[=:]\s*(\d+)",
+            r"PORT\s*[=:]\s*(\d+)",
+            r"listen\(\s*(\d+)",
+            r":(\d{4,5})",  # Common port format
         ]
 
         for file in files:
@@ -534,7 +565,7 @@ class ApplicationResponseParser:
                 for match in matches:
                     try:
                         port = int(match)
-                        if 1000 <= port <= 65535:  # Valid port range
+                        if MIN_VALID_PORT <= port <= MAX_VALID_PORT:  # Valid port range
                             ports.append(port)
                     except ValueError:
                         continue
@@ -590,7 +621,9 @@ class ApplicationResponseParser:
             for path in paths
         )
 
-        return has_main or len(files) >= 3  # Or just multiple files
+        return (
+            has_main or len(files) >= MIN_FILES_FOR_MULTI_FILE_APP
+        )  # Or just multiple files
 
     def _get_extension_for_language(self, language: str) -> str:
         """Get file extension for a language."""
@@ -613,9 +646,9 @@ class ApplicationResponseParser:
     def _is_executable_file(self, path: str) -> bool:
         """Check if file should be executable."""
         return (
-            path.lower().endswith((".sh", ".bash", ".py")) or
-            "bin/" in path.lower() or
-            path.lower().startswith("run")
+            path.lower().endswith((".sh", ".bash", ".py"))
+            or "bin/" in path.lower()
+            or path.lower().startswith("run")
         )
 
 
