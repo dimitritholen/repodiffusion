@@ -91,6 +91,9 @@ class ApplicationResponseParser:
                             f"using strategy: {strategy.__name__}"
                         )
                         break
+                    else:
+                        # Strategy returned None or empty result
+                        parsing_errors.append(f"{strategy.__name__}: No valid application extracted")
                 except Exception as e:
                     logger.debug(f"Strategy {strategy.__name__} failed: {e}")
                     parsing_errors.append(f"{strategy.__name__}: {str(e)}")
@@ -169,12 +172,23 @@ class ApplicationResponseParser:
             metadata_info, files, expected_app_type
         )
 
+        # Add warning if no metadata sections were found
+        warnings = []
+        confidence = 0.8  # High confidence when metadata is present
+
+        # Check if there are ANY markdown headers, not just metadata-specific ones
+        has_any_headers = bool(re.search(r'#{1,3}\s+[^\n]+', response_text))
+
+        if not metadata_info and not has_any_headers:
+            warnings.append("Limited metadata - code blocks only parsing used")
+            confidence = 0.6  # Lower confidence when only code blocks are found
+
         return ExtractedApplication(
             metadata=app_metadata,
             files=files,
             structure_valid=self._validate_application_structure(files),
-            parsing_warnings=[],
-            extraction_confidence=0.8,
+            parsing_warnings=warnings,
+            extraction_confidence=confidence,
         )
 
     def _parse_code_blocks_only(
@@ -211,7 +225,7 @@ class ApplicationResponseParser:
         files = []
 
         # Pattern to match code blocks with optional file paths
-        code_block_pattern = r'```(?:(\w+)\s+)?(?:(?:file|path):\s*([^\n]+)\s*)?\n(.*?)\n```'
+        code_block_pattern = r'```(?:(\w+)\s*)?(?:(?:file|path):\s*([^\n]+)\s*)?\n(.*?)\n```'
 
         matches = re.findall(code_block_pattern, text, re.DOTALL)
 
@@ -272,13 +286,18 @@ class ApplicationResponseParser:
 
                 file_type = self._detect_file_type(path, content)
 
+                # Get dependencies from file data or extract from content
+                file_dependencies = file_data.get("dependencies", [])
+                if not file_dependencies:
+                    file_dependencies = self._extract_dependencies_from_content(content, file_type)
+
                 extracted_file = ExtractedFile(
                     path=path,
                     content=content,
                     file_type=file_type,
                     language=file_data.get("language"),
                     description=file_data.get("description"),
-                    dependencies=file_data.get("dependencies", []),
+                    dependencies=file_dependencies,
                     is_executable=file_data.get("executable", False),
                 )
                 files.append(extracted_file)
@@ -459,12 +478,14 @@ class ApplicationResponseParser:
                 # Group by likely package manager
                 if file.file_type == FileType.PYTHON:
                     all_dependencies.setdefault("pip", []).extend(file.dependencies)
-                elif file.file_type in [FileType.JAVASCRIPT, FileType.TYPESCRIPT]:
+                elif file.file_type in [FileType.JAVASCRIPT, FileType.TYPESCRIPT, FileType.JSON]:
+                    # JSON files are often package.json with npm dependencies
                     all_dependencies.setdefault("npm", []).extend(file.dependencies)
 
-        # Remove duplicates
+        # Remove duplicates while preserving order
         for manager, deps in all_dependencies.items():
-            all_dependencies[manager] = list(set(deps))
+            # Use dict.fromkeys() to preserve order while removing duplicates
+            all_dependencies[manager] = list(dict.fromkeys(deps))
 
         return ApplicationMetadata(
             name=metadata_info.get("name", "extracted-application"),
