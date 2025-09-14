@@ -29,9 +29,9 @@
 
 ### Application Type Detection
 - [x] Create requirements parsing and analysis system
-- [ ] Implement application type detection from PRD content
-- [ ] Add support for explicit application type specification
-- [ ] Create application type registry and management
+- [x] Implement application type detection from PRD content
+- [x] Add support for explicit application type specification
+- [x] Create application type registry and management
 
 ### Local LLM Integration
 - [ ] Set up Ollama client integration
