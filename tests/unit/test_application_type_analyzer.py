@@ -172,3 +172,33 @@ class TestApplicationTypeAnalyzer:
         if len(scores) > 1:
             for i in range(len(scores) - 1):
                 assert scores[i].confidence >= scores[i + 1].confidence
+
+    def test_analyze_moderate_confidence_match(self):
+        """Test requirements that result in moderate confidence (0.4)."""
+        # Create requirements with secondary keywords to hit confidence = 0.4 branch
+        requirements = Requirements(
+            text="Build something with user interface and dashboard views",
+            features=["user interface", "dashboard"],
+            constraints=[]
+        )
+
+        scores = self.analyzer.analyze(requirements)
+
+        # Find a score with moderate confidence (around 0.4)
+        moderate_scores = [s for s in scores if 0.35 <= s.confidence <= 0.45]
+        assert len(moderate_scores) > 0, "Should have at least one moderate confidence score"
+
+    def test_analyze_weak_confidence_match(self):
+        """Test requirements that result in weak confidence (0.2)."""
+        # Create requirements with minimal matching to hit confidence = 0.2 branch
+        requirements = Requirements(
+            text="Create a simple application with basic testing framework",
+            features=["basic functionality"],
+            constraints=[]
+        )
+
+        scores = self.analyzer.analyze(requirements)
+
+        # Find a score with weak confidence (around 0.2)
+        weak_scores = [s for s in scores if 0.15 <= s.confidence <= 0.25]
+        assert len(weak_scores) > 0, "Should have at least one weak confidence score"
