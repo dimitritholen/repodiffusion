@@ -1,0 +1,288 @@
+# Repo Diffusion - Development Todo List
+
+*Application Generation System - Complete software creation from PRDs*
+
+## Phase 1: Foundation & Project Setup
+
+### Core Project Structure
+- [ ] Create Python package structure with proper __init__.py files
+- [ ] Set up virtual environment with uv
+- [ ] Configure pyproject.toml with dependencies and project metadata
+- [ ] Set up development tools configuration (pytest, mypy, ruff)
+- [ ] Initialize Git repository with appropriate .gitignore
+- [ ] Create basic directory structure (src/, tests/, plugins/, docs/)
+
+### Data Models & Types
+- [ ] Define Requirements, ProjectStructure, Oracle data structures
+- [ ] Create ApplicationPlugin interface/abstract base class
+- [ ] Define QualityGate and ValidationResult types
+- [ ] Create unified result types for cross-application compatibility
+- [ ] Design application template and scaffold data models
+
+## Phase 2: Core Infrastructure (Weeks 1-2)
+
+### CLI System & Project Management
+- [ ] Implement argument parsing with click or typer
+- [ ] Add commands: generate, refine, plugins, --type, --dry-run, --verbose
+- [ ] Configure logging system with appropriate levels
+- [ ] Add project state management and persistence
+
+### Application Type Detection
+- [ ] Create requirements parsing and analysis system
+- [ ] Implement application type detection from PRD content
+- [ ] Add support for explicit application type specification
+- [ ] Create application type registry and management
+
+### Local LLM Integration
+- [ ] Set up Ollama client integration
+- [ ] Implement model selection and configuration
+- [ ] Add application-aware prompt engineering system
+- [ ] Create response parsing and code extraction for full applications
+
+### Plugin Management System
+- [ ] Create ApplicationPlugin manager with discovery logic
+- [ ] Implement plugin loading and validation mechanisms
+- [ ] Add plugin registration and error handling
+- [ ] Create plugin development utilities
+
+## Phase 3: Scaffold Generation System (Weeks 3-4)
+
+### Requirements Processing
+- [ ] Implement PRD/specification document parsing
+- [ ] Create feature extraction from natural language
+- [ ] Add application architecture inference
+- [ ] Build requirements validation and completeness checking
+
+### Project Structure Generation
+- [ ] Create project template system for different application types
+- [ ] Implement file and directory structure generation
+- [ ] Add dependency management and package.json/pyproject.toml creation
+- [ ] Build configuration file generation (docker, CI/CD, etc.)
+
+### Code Scaffolding
+- [ ] Create initial application code generation
+- [ ] Implement API endpoint/interface creation
+- [ ] Add database schema and model generation
+- [ ] Build test infrastructure scaffolding
+
+### Template System
+- [ ] Create Jinja2-based template engine for code generation
+- [ ] Add application type specific templates
+- [ ] Implement dynamic template selection based on requirements
+- [ ] Build template validation and testing system
+
+## Phase 4: Application Plugins (Weeks 3-4)
+
+### Web Application Plugin
+- [ ] Implement React + TypeScript frontend generation
+- [ ] Create FastAPI + Python backend generation
+- [ ] Add SQLite database with SQLAlchemy setup
+- [ ] Implement authentication and user management scaffold
+- [ ] Create CRUD operations and API integration
+- [ ] Add frontend routing and state management
+- [ ] Build deployment configuration (docker-compose, nginx)
+
+### CLI Application Plugin
+- [ ] Create Click/Typer-based CLI structure generation
+- [ ] Implement command structure and argument parsing
+- [ ] Add configuration file handling (YAML, TOML, JSON)
+- [ ] Build logging and error handling systems
+- [ ] Create cross-platform compatibility handling
+- [ ] Add help documentation generation
+
+### Library Plugin
+- [ ] Implement standard library project structure
+- [ ] Create setup.py/pyproject.toml configuration
+- [ ] Add API documentation generation
+- [ ] Build example code and usage documentation
+- [ ] Create version management and release automation
+
+### Game Plugin (Future)
+- [ ] Create Pygame/Phaser project structure
+- [ ] Implement game loop and basic systems
+- [ ] Add asset management and loading
+- [ ] Build input handling and game state management
+
+## Phase 5: Oracle System (Weeks 5-6)
+
+### Test Oracle Implementation
+- [ ] Create test execution system (pytest, vitest, jest)
+- [ ] Implement test result parsing and analysis
+- [ ] Add test coverage measurement and reporting
+- [ ] Build test generation for scaffolded code
+
+### Type Checking Oracle
+- [ ] Integrate mypy for Python type checking
+- [ ] Add TypeScript compiler (tsc) integration
+- [ ] Create type error parsing and categorization
+- [ ] Build type annotation generation and validation
+
+### Code Quality Oracle
+- [ ] Implement linting integration (ruff, eslint)
+- [ ] Add code formatting validation (black, prettier)
+- [ ] Create code complexity analysis
+- [ ] Build style consistency checking
+
+### Security Oracle
+- [ ] Integrate security scanning (bandit, semgrep, npm audit)
+- [ ] Create vulnerability detection and reporting
+- [ ] Add security best practices validation
+- [ ] Build secure coding pattern enforcement
+
+### Build & Runtime Oracle
+- [ ] Implement build system validation
+- [ ] Create application startup and health checking
+- [ ] Add dependency resolution validation
+- [ ] Build deployment configuration testing
+
+### Performance Oracle (Future)
+- [ ] Create performance benchmarking system
+- [ ] Add resource usage monitoring
+- [ ] Implement performance regression detection
+- [ ] Build optimization suggestion system
+
+## Phase 6: Iterative Refinement Loop (Weeks 7-8)
+
+### Error Analysis & Diagnosis
+- [ ] Create structured error parsing from all oracles
+- [ ] Implement error categorization and prioritization
+- [ ] Add error context extraction and analysis
+- [ ] Build error correlation and impact analysis
+
+### Improvement Generation
+- [ ] Create LLM-based fix generation for different error types
+- [ ] Implement multiple candidate solution generation
+- [ ] Add solution validation and filtering
+- [ ] Build context-aware prompt engineering for fixes
+
+### Solution Scoring & Selection
+- [ ] Create multi-dimensional solution scoring system
+- [ ] Implement solution impact analysis
+- [ ] Add regression risk assessment
+- [ ] Build best solution selection algorithm
+
+### Iterative Orchestration
+- [ ] Create main diffusion loop orchestration
+- [ ] Implement edit radius scheduling (broad → narrow focus)
+- [ ] Add convergence detection and stopping criteria
+- [ ] Build progress tracking and reporting
+
+### Quality Gate Enforcement
+- [ ] Create quality gate definition and checking
+- [ ] Implement quality threshold enforcement
+- [ ] Add quality improvement tracking
+- [ ] Build quality regression prevention
+
+## Phase 7: Integration & Testing
+
+### End-to-End Testing
+- [ ] Create full application generation test suites
+- [ ] Test web application generation with various requirements
+- [ ] Test CLI application generation with different complexity levels
+- [ ] Validate library generation and packaging
+
+### Application Validation
+- [ ] Test generated applications actually run successfully
+- [ ] Validate all oracles pass on generated code
+- [ ] Check generated applications meet requirements
+- [ ] Verify code quality and maintainability standards
+
+### Plugin Testing
+- [ ] Create comprehensive plugin test frameworks
+- [ ] Test plugin discovery and loading mechanisms
+- [ ] Validate plugin interface compliance
+- [ ] Test plugin error handling and recovery
+
+### Performance Testing
+- [ ] Measure application generation time for different complexity
+- [ ] Test iterative refinement convergence rates
+- [ ] Validate oracle execution performance
+- [ ] Check memory usage and resource constraints
+
+## Phase 8: User Experience & Polish
+
+### CLI Interface Polish
+- [ ] Improve command-line help and documentation
+- [ ] Add progress bars and status indicators
+- [ ] Create better error messages and debugging output
+- [ ] Build interactive prompts for unclear requirements
+
+### Generated Code Quality
+- [ ] Improve code readability and documentation
+- [ ] Add comprehensive inline comments
+- [ ] Create README files and usage documentation
+- [ ] Build API documentation for generated applications
+
+### Template Improvements
+- [ ] Enhance application templates with best practices
+- [ ] Add more sophisticated project structures
+- [ ] Improve code generation quality and patterns
+- [ ] Build template customization options
+
+### Error Recovery
+- [ ] Create robust error handling and recovery
+- [ ] Add graceful degradation for partial failures
+- [ ] Implement rollback and retry mechanisms
+- [ ] Build debugging and troubleshooting tools
+
+## Phase 9: Distribution & Packaging
+
+### Build System
+- [ ] Configure PyInstaller for single executable builds
+- [ ] Create cross-platform build scripts (Windows, macOS, Linux)
+- [ ] Set up automated build pipeline
+- [ ] Add executable optimization and compression
+
+### Release Preparation
+- [ ] Create installation scripts for different platforms
+- [ ] Set up GitHub releases with automated uploads
+- [ ] Add version management and update checking
+- [ ] Create distribution testing on fresh systems
+
+### Documentation
+- [ ] Write comprehensive user documentation
+- [ ] Create plugin development guide
+- [ ] Add application generation examples and tutorials
+- [ ] Build troubleshooting and FAQ documentation
+
+### Community Tools
+- [ ] Create example PRDs and generated applications
+- [ ] Build application gallery and showcase
+- [ ] Add community plugin templates
+- [ ] Create contribution guidelines and development setup
+
+---
+
+## Success Criteria Checkpoints
+
+### Application Generation Metrics
+- [ ] Generate 100% functional applications from well-specified PRDs
+- [ ] >90% of generated applications run successfully without manual fixes
+- [ ] >95% of quality gates pass on generated code
+- [ ] <30 minutes generation time for simple applications
+- [ ] <2 hours generation time for complex applications
+
+### Code Quality Metrics
+- [ ] Generated applications have >80% test coverage
+- [ ] All generated code passes type checking and linting
+- [ ] No high-severity security vulnerabilities in generated code
+- [ ] Generated code follows established patterns and best practices
+
+### User Experience Metrics
+- [ ] <1 hour from PRD to running application
+- [ ] >85% of specified requirements correctly implemented
+- [ ] Non-technical users can generate working applications
+- [ ] Clear error messages and helpful debugging information
+
+### Plugin Ecosystem Metrics
+- [ ] Clean plugin API that community can extend
+- [ ] Multiple application types supported (web, CLI, library)
+- [ ] Plugin development documentation and examples
+- [ ] Community contributions and plugin ecosystem growth
+
+---
+
+**Total Tasks: 65**
+**Estimated Timeline: 14 weeks (8 weeks core development + 6 weeks testing/polish/distribution)**
+
+*Note: This todo list reflects the complete application generation vision, not just test fixing. The system builds entire, working software applications from requirements through iterative AI-driven refinement with oracle validation.*
