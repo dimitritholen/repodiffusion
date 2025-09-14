@@ -8,11 +8,9 @@ including interface compliance, functional testing, and metadata consistency.
 import inspect
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from repodiff.core import ApplicationPlugin, Oracle, QualityGate, Requirements
-
-from .exceptions import PluginValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -117,18 +115,16 @@ class PluginValidator:
                 # Check if it's callable (for methods) or accessible (for properties)
                 if method_name == 'name':
                     # Name should be a property or attribute
-                    if not isinstance(method, str):
-                        try:
-                            # Try to access as property
-                            name_value = plugin.name
-                            if not isinstance(name_value, str):
-                                invalid_methods.append(f"{method_name} (not string)")
-                        except Exception as e:
-                            invalid_methods.append(f"{method_name} (access error: {e})")
-                else:
-                    # Other methods should be callable
-                    if not callable(method):
-                        invalid_methods.append(f"{method_name} (not callable)")
+                    try:
+                        # Try to access as property
+                        name_value = plugin.name
+                        if not isinstance(name_value, str):
+                            invalid_methods.append(f"{method_name} (not string)")
+                    except Exception as e:
+                        invalid_methods.append(f"{method_name} (access error: {e})")
+                # Other methods should be callable
+                elif not callable(method):
+                    invalid_methods.append(f"{method_name} (not callable)")
 
             # Report missing methods
             if missing_methods:
@@ -278,11 +274,15 @@ class PluginValidator:
 
             # Test define_oracles method with mock project
             try:
-                from repodiff.core import ProjectStructure
+                import tempfile
                 from pathlib import Path
 
+                from repodiff.core import ProjectStructure
+
+                # Use proper temporary directory
+                temp_dir = tempfile.mkdtemp()
                 mock_project = ProjectStructure(
-                    root_path=Path("/tmp/test"),
+                    root_path=Path(temp_dir),
                     files={"test.py": "# test file"},
                     directories=["src", "tests"],
                     dependencies=["pytest"]

@@ -148,7 +148,8 @@ class OllamaClient:
         start_time: float,
     ) -> Dict[str, Any]:
         """Handle non-streaming HTTP response."""
-        assert self._client is not None
+        if self._client is None:
+            raise RuntimeError("HTTP client is not initialized")
 
         response = await self._client.request(
             method, url, json=json_data
@@ -194,7 +195,8 @@ class OllamaClient:
         start_time: float,
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """Handle streaming HTTP response."""
-        assert self._client is not None
+        if self._client is None:
+            raise RuntimeError("HTTP client is not initialized")
 
         async with self._client.stream(method, url, json=json_data) as response:
             if response.status_code >= 400:
