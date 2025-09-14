@@ -497,7 +497,7 @@ Provide clear, implementable suggestions with explanations."""
         self,
         operation_type: OperationType,
         application_type: str,
-        **kwargs
+        **kwargs: Any
     ) -> PromptContext:
         """Create a prompt context for application-aware generation."""
         return self.prompt_engineer.create_context(
