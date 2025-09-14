@@ -2,9 +2,24 @@
 Main CLI entry point for Repo Diffusion.
 """
 
+import logging
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
 import click
 
 from repodiff import __version__
+
+
+def setup_logging(verbose: bool) -> None:
+    """Configure logging based on verbosity level."""
+    level = logging.DEBUG if verbose else logging.INFO
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
 
 
 @click.group()
@@ -12,53 +27,226 @@ from repodiff import __version__
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
 @click.pass_context
 def cli(ctx: click.Context, verbose: bool) -> None:
-    """Repo Diffusion - Local-First Application Generation System."""
+    """
+    Repo Diffusion - Local-First Application Generation System.
+
+    Generate complete, working applications from Product Requirements Documents (PRDs)
+    through iterative AI-driven refinement using oracle validation.
+    """
     ctx.ensure_object(dict)
     ctx.obj["verbose"] = verbose
+    setup_logging(verbose)
 
 
 @cli.command()
-@click.argument("requirements_file", type=click.Path(exists=True))
+@click.argument("requirements_file", type=click.Path(exists=True, path_type=Path))
 @click.option(
-    "--type", "app_type", help="Application type (webapp, cli, library, game)"
+    "--type",
+    "app_type",
+    type=click.Choice(["webapp", "cli", "library", "game"], case_sensitive=False),
+    help="Application type to generate",
 )
 @click.option(
     "--dry-run",
     is_flag=True,
     help="Show what would be generated without creating files",
 )
-@click.option("--output", "-o", help="Output directory for generated project")
-def generate(requirements_file: str, app_type: str, dry_run: bool, output: str) -> None:
-    """Generate an application from requirements document."""
-    click.echo(f"Generating application from {requirements_file}")
-    if app_type:
-        click.echo(f"Application type: {app_type}")
-    if dry_run:
-        click.echo("Dry run mode - no files will be created")
-    if output:
-        click.echo(f"Output directory: {output}")
+@click.option(
+    "--output",
+    "-o",
+    type=click.Path(path_type=Path),
+    help="Output directory for generated project",
+)
+@click.pass_context
+def generate(
+    ctx: click.Context,
+    requirements_file: Path,
+    app_type: Optional[str],
+    dry_run: bool,
+    output: Optional[Path],
+) -> None:
+    """
+    Generate an application from requirements document.
+
+    REQUIREMENTS_FILE: Path to the Product Requirements Document (PRD) file.
+    This can be a markdown, text, or other document format containing
+    the specifications for your application.
+    """
+    logger = logging.getLogger(__name__)
+    verbose = ctx.obj.get("verbose", False)
+
+    if verbose:
+        logger.info(f"Generating application from {requirements_file}")
+        if app_type:
+            logger.info(f"Application type: {app_type}")
+        if dry_run:
+            logger.info("Dry run mode - no files will be created")
+        if output:
+            logger.info(f"Output directory: {output}")
+    else:
+        click.echo(f"Generating application from {requirements_file.name}")
+
+    # Validate requirements file
+    if not requirements_file.exists():
+        click.echo(
+            f"Error: Requirements file '{requirements_file}' does not exist.", err=True
+        )
+        sys.exit(1)
+
+    # Set default output directory if not provided
+    if output is None:
+        output = Path.cwd() / "generated_project"
+        if verbose:
+            logger.info(f"Using default output directory: {output}")
+
+    # Validate output directory
+    if (
+        output.exists()
+        and not dry_run
+        and not click.confirm(f"Output directory '{output}' exists. Continue?")
+    ):
+        click.echo("Generation cancelled.")
+        return
 
     # TODO: Implement application generation logic
-    click.echo("Application generation not yet implemented")
+    click.echo("✗ Application generation not yet implemented")
+    if verbose:
+        logger.debug("Generation logic placeholder - implementation pending")
 
 
 @cli.command()
-@click.argument("project_path", type=click.Path(exists=True))
-def refine(project_path: str) -> None:
-    """Continue refinement of existing project."""
-    click.echo(f"Refining project at {project_path}")
+@click.argument("project_path", type=click.Path(exists=True, path_type=Path))
+@click.option(
+    "--max-iterations",
+    type=int,
+    default=10,
+    help="Maximum refinement iterations (default: 10)",
+)
+@click.option(
+    "--quality-threshold",
+    type=float,
+    default=0.95,
+    help="Quality threshold for completion (default: 0.95)",
+)
+@click.pass_context
+def refine(
+    ctx: click.Context,
+    project_path: Path,
+    max_iterations: int,
+    quality_threshold: float,
+) -> None:
+    """
+    Continue refinement of existing project.
+
+    PROJECT_PATH: Path to the existing project directory to refine.
+    The project must have been previously generated by Repo Diffusion
+    or follow the expected project structure.
+    """
+    logger = logging.getLogger(__name__)
+    verbose = ctx.obj.get("verbose", False)
+
+    if verbose:
+        logger.info(f"Refining project at {project_path}")
+        logger.info(f"Max iterations: {max_iterations}")
+        logger.info(f"Quality threshold: {quality_threshold}")
+    else:
+        click.echo(f"Refining project at {project_path.name}")
+
+    # Validate project directory
+    if not project_path.is_dir():
+        click.echo(f"Error: '{project_path}' is not a directory.", err=True)
+        sys.exit(1)
+
+    # Validate quality threshold
+    if not 0.0 <= quality_threshold <= 1.0:
+        click.echo("Error: Quality threshold must be between 0.0 and 1.0.", err=True)
+        sys.exit(1)
+
+    # Validate max iterations
+    if max_iterations < 1:
+        click.echo("Error: Maximum iterations must be at least 1.", err=True)
+        sys.exit(1)
 
     # TODO: Implement refinement logic
-    click.echo("Project refinement not yet implemented")
+    click.echo("✗ Project refinement not yet implemented")
+    if verbose:
+        logger.debug("Refinement logic placeholder - implementation pending")
 
 
 @cli.command()
-def plugins() -> None:
+@click.option("--verbose", "-v", is_flag=True, help="Show detailed plugin information")
+@click.pass_context
+def plugins(ctx: click.Context, verbose: bool) -> None:
     """List available application type plugins."""
-    click.echo("Available plugins:")
+    logger = logging.getLogger(__name__)
+    global_verbose = ctx.obj.get("verbose", False)
+    show_verbose = verbose or global_verbose
 
-    # TODO: Implement plugin listing
-    click.echo("Plugin listing not yet implemented")
+    if show_verbose:
+        logger.info("Listing available application plugins")
+
+    click.echo("Available Application Type Plugins:")
+    click.echo()
+
+    # Placeholder plugin information
+    plugins_info: List[Dict[str, Any]] = [
+        {
+            "name": "webapp",
+            "description": "React + TypeScript frontend with FastAPI + Python backend",
+            "status": "planned",
+            "features": [
+                "SQLite database",
+                "Authentication",
+                "CRUD operations",
+                "Docker deployment",
+            ],
+        },
+        {
+            "name": "cli",
+            "description": "Click/Typer-based command-line applications",
+            "status": "planned",
+            "features": [
+                "Argument parsing",
+                "Configuration files",
+                "Cross-platform support",
+            ],
+        },
+        {
+            "name": "library",
+            "description": "Standard Python/TypeScript library structure",
+            "status": "planned",
+            "features": ["Package setup", "API documentation", "Version management"],
+        },
+        {
+            "name": "game",
+            "description": "Pygame/Phaser-based game development",
+            "status": "future",
+            "features": ["Game loop", "Asset management", "Input handling"],
+        },
+    ]
+
+    for plugin in plugins_info:
+        status_symbol = (
+            "✓"
+            if plugin["status"] == "available"
+            else "⧖"
+            if plugin["status"] == "planned"
+            else "○"
+        )
+        click.echo(f"  {status_symbol} {plugin['name']:<10} - {plugin['description']}")
+
+        if show_verbose:
+            click.echo(f"    Status: {plugin['status'].title()}")
+            click.echo(f"    Features: {', '.join(plugin['features'])}")
+            click.echo()
+
+    if not show_verbose:
+        click.echo()
+        click.echo("Use --verbose for detailed plugin information")
+
+    # TODO: Implement actual plugin discovery and listing
+    if global_verbose:
+        logger.debug("Plugin discovery not yet implemented")
 
 
 if __name__ == "__main__":
