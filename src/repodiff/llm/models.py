@@ -10,7 +10,7 @@ This module defines Pydantic models for:
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class LLMConfig(BaseModel):
@@ -37,7 +37,8 @@ class LLMConfig(BaseModel):
         description="Maximum number of retry attempts for failed requests"
     )
 
-    @validator("base_url")
+    @field_validator("base_url")
+    @classmethod
     def validate_base_url(cls, v: str) -> str:
         """Ensure base_url doesn't end with a slash."""
         return v.rstrip("/")
@@ -71,7 +72,8 @@ class OllamaRequest(BaseModel):
         description="Bypass the templating system"
     )
 
-    @validator("prompt")
+    @field_validator("prompt")
+    @classmethod
     def validate_prompt(cls, v: str) -> str:
         """Ensure prompt is not empty."""
         if not v.strip():
