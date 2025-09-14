@@ -43,7 +43,7 @@ class ApplicationResponseParser:
     - Mixed format responses with metadata and code
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the response parser."""
         self._file_type_mapping = self._build_file_type_mapping()
         self._code_block_patterns = self._build_code_block_patterns()
@@ -472,7 +472,7 @@ class ApplicationResponseParser:
     ) -> ApplicationMetadata:
         """Build application metadata from extracted information."""
         # Collect all dependencies from files
-        all_dependencies = {}
+        all_dependencies: Dict[str, List[str]] = {}
         for file in files:
             if file.dependencies:
                 # Group by likely package manager

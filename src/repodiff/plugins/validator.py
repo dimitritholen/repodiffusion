@@ -119,7 +119,7 @@ class PluginValidator:
                         # Try to access as property
                         name_value = plugin.name
                         if not isinstance(name_value, str):
-                            invalid_methods.append(f"{method_name} (not string)")
+                            invalid_methods.append(f"{method_name} (not string)")  # type: ignore[unreachable]
                     except Exception as e:
                         invalid_methods.append(f"{method_name} (access error: {e})")
                 # Other methods should be callable
@@ -214,7 +214,7 @@ class PluginValidator:
                     detection_results.append((test_text[:30] + "...", detected))
 
                     if not isinstance(detected, bool):
-                        result.add_error(f"detect_requirements returned non-boolean: {type(detected)}")
+                        result.add_error(f"detect_requirements returned non-boolean: {type(detected)}")  # type: ignore[unreachable]
 
                 result.set_detail("requirement_detection_tests", detection_results)
 
@@ -229,13 +229,13 @@ class PluginValidator:
             try:
                 quality_gates = plugin.get_quality_gates()
                 if not isinstance(quality_gates, list):
-                    result.add_error(f"get_quality_gates returned non-list: {type(quality_gates)}")
+                    result.add_error(f"get_quality_gates returned non-list: {type(quality_gates)}")  # type: ignore[unreachable]
                 else:
                     # Validate quality gate objects
                     invalid_gates = []
                     for i, gate in enumerate(quality_gates):
                         if not isinstance(gate, QualityGate):
-                            invalid_gates.append(f"Index {i}: not a QualityGate instance")
+                            invalid_gates.append(f"Index {i}: not a QualityGate instance")  # type: ignore[unreachable]
 
                     if invalid_gates:
                         result.add_error(f"Invalid quality gates: {invalid_gates}")
@@ -290,13 +290,13 @@ class PluginValidator:
 
                 oracles = plugin.define_oracles(mock_project)
                 if not isinstance(oracles, list):
-                    result.add_error(f"define_oracles returned non-list: {type(oracles)}")
+                    result.add_error(f"define_oracles returned non-list: {type(oracles)}")  # type: ignore[unreachable]
                 else:
                     # Validate oracle objects
                     invalid_oracles = []
                     for i, oracle in enumerate(oracles):
                         if not isinstance(oracle, Oracle):
-                            invalid_oracles.append(f"Index {i}: not an Oracle instance")
+                            invalid_oracles.append(f"Index {i}: not an Oracle instance")  # type: ignore[unreachable]
 
                     if invalid_oracles:
                         result.add_warning(f"Invalid oracles: {invalid_oracles}")
