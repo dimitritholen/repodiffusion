@@ -10,6 +10,9 @@ from typing import Any, Dict, List, Optional
 import click
 
 from repodiff import __version__
+from repodiff.requirements.service import RequirementsAnalysisService
+from repodiff.requirements.exceptions import RequirementsParsingError
+from repodiff.registry import ApplicationTypeRegistry, get_registry
 
 
 def setup_logging(verbose: bool) -> None:
@@ -43,7 +46,7 @@ def cli(ctx: click.Context, verbose: bool) -> None:
 @click.option(
     "--type",
     "app_type",
-    type=click.Choice(["webapp", "cli", "library", "game"], case_sensitive=False),
+    type=click.Choice(get_registry().get_all_type_names(), case_sensitive=False),
     help="Application type to generate",
 )
 @click.option(
@@ -108,10 +111,95 @@ def generate(
         click.echo("Generation cancelled.")
         return
 
-    # TODO: Implement application generation logic
-    click.echo("✗ Application generation not yet implemented")
-    if verbose:
-        logger.debug("Generation logic placeholder - implementation pending")
+    # Initialize requirements analysis service
+    requirements_service = RequirementsAnalysisService()
+
+    try:
+        # Read and analyze requirements file
+        prd_content = requirements_file.read_text(encoding='utf-8')
+        if verbose:
+            logger.info("Analyzing requirements document...")
+
+        requirements = requirements_service.analyze_requirements(prd_content)
+
+        # Determine application type (explicit or detected)
+        final_app_type = app_type
+        if app_type:
+            # Explicit type specified
+            if verbose:
+                logger.info(f"Using explicit application type: {app_type}")
+            click.echo(f"Application type: {app_type} (explicit)")
+
+            # Validate that explicit type matches detected type reasonably
+            if requirements.application_type and requirements.application_type != app_type:
+                type_scores = requirements_service.get_application_type_scores(prd_content)
+                detected_confidence = next(
+                    (score.confidence for score in type_scores if score.app_type == requirements.application_type),
+                    0.0
+                )
+                if detected_confidence > 0.6:
+                    click.echo(f"Note: Auto-detected type '{requirements.application_type}' "
+                             f"(confidence: {detected_confidence:.2f}) differs from specified type")
+        else:
+            # Auto-detect application type
+            if requirements.application_type:
+                final_app_type = requirements.application_type
+                if verbose:
+                    logger.info(f"Auto-detected application type: {final_app_type}")
+
+                # Show detection confidence
+                type_scores = requirements_service.get_application_type_scores(prd_content)
+                top_score = type_scores[0] if type_scores else None
+                if top_score:
+                    confidence_text = f" (confidence: {top_score.confidence:.2f})"
+                    click.echo(f"Application type: {final_app_type} (auto-detected{confidence_text})")
+
+                    if verbose and len(type_scores) > 1:
+                        click.echo("Other possible types:")
+                        for score in type_scores[1:3]:  # Show top 2 alternatives
+                            click.echo(f"  - {score.app_type}: {score.confidence:.2f}")
+                else:
+                    click.echo(f"Application type: {final_app_type} (auto-detected)")
+            else:
+                click.echo("Warning: Could not determine application type from requirements", err=True)
+                if not dry_run:
+                    click.echo("Consider using --type to specify explicitly", err=True)
+                    return
+
+        # Show requirements summary
+        if verbose:
+            click.echo(f"\nRequirements Summary:")
+            click.echo(f"Features: {len(requirements.features)} identified")
+            click.echo(f"Constraints: {len(requirements.constraints)} identified")
+
+            if requirements.features:
+                click.echo("Key features:")
+                for feature in requirements.features[:5]:  # Show first 5
+                    click.echo(f"  - {feature}")
+                if len(requirements.features) > 5:
+                    click.echo(f"  ... and {len(requirements.features) - 5} more")
+
+        # Prepare for generation
+        if dry_run:
+            click.echo(f"\n[DRY RUN] Would generate {final_app_type} application at: {output}")
+            click.echo("[OK] Requirements analysis complete")
+            return
+
+        # TODO: Implement actual project generation based on application type
+        click.echo(f"\n[OK] Requirements analyzed successfully")
+        click.echo(f"Ready to generate {final_app_type} application at: {output}")
+        click.echo("[PENDING] Project generation logic not yet implemented")
+
+    except RequirementsParsingError as e:
+        click.echo(f"Error parsing requirements: {e}", err=True)
+        if verbose:
+            logger.error(f"Requirements parsing failed: {e}")
+        sys.exit(1)
+    except Exception as e:
+        click.echo(f"Unexpected error during analysis: {e}", err=True)
+        if verbose:
+            logger.exception("Unexpected error in requirements analysis")
+        sys.exit(1)
 
 
 @cli.command()
@@ -168,15 +256,17 @@ def refine(
         sys.exit(1)
 
     # TODO: Implement refinement logic
-    click.echo("✗ Project refinement not yet implemented")
+    click.echo("[ERROR] Project refinement not yet implemented")
     if verbose:
         logger.debug("Refinement logic placeholder - implementation pending")
 
 
 @cli.command()
 @click.option("--verbose", "-v", is_flag=True, help="Show detailed plugin information")
+@click.option("--status", type=click.Choice(["available", "planned", "experimental", "deprecated", "future"]),
+              help="Filter by plugin status")
 @click.pass_context
-def plugins(ctx: click.Context, verbose: bool) -> None:
+def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> None:
     """List available application type plugins."""
     logger = logging.getLogger(__name__)
     global_verbose = ctx.obj.get("verbose", False)
@@ -185,68 +275,87 @@ def plugins(ctx: click.Context, verbose: bool) -> None:
     if show_verbose:
         logger.info("Listing available application plugins")
 
+    registry = get_registry()
+
+    # Get application types from registry
+    if status:
+        from repodiff.registry import ApplicationStatus
+        status_enum = ApplicationStatus(status)
+        app_types = registry.list_by_status(status_enum)
+    else:
+        app_types = registry.list_all()
+
+    if not app_types:
+        if status:
+            click.echo(f"No application types found with status: {status}")
+        else:
+            click.echo("No application types found")
+        return
+
     click.echo("Available Application Type Plugins:")
+    if status:
+        click.echo(f"(Filtered by status: {status})")
     click.echo()
 
-    # Placeholder plugin information
-    plugins_info: List[Dict[str, Any]] = [
-        {
-            "name": "webapp",
-            "description": "React + TypeScript frontend with FastAPI + Python backend",
-            "status": "planned",
-            "features": [
-                "SQLite database",
-                "Authentication",
-                "CRUD operations",
-                "Docker deployment",
-            ],
-        },
-        {
-            "name": "cli",
-            "description": "Click/Typer-based command-line applications",
-            "status": "planned",
-            "features": [
-                "Argument parsing",
-                "Configuration files",
-                "Cross-platform support",
-            ],
-        },
-        {
-            "name": "library",
-            "description": "Standard Python/TypeScript library structure",
-            "status": "planned",
-            "features": ["Package setup", "API documentation", "Version management"],
-        },
-        {
-            "name": "game",
-            "description": "Pygame/Phaser-based game development",
-            "status": "future",
-            "features": ["Game loop", "Asset management", "Input handling"],
-        },
-    ]
+    for app_type in app_types:
+        # Map status to display symbols
+        status_symbol = {
+            "available": "[AVAILABLE]",
+            "planned": "[PLANNED]",
+            "experimental": "[EXPERIMENTAL]",
+            "deprecated": "[DEPRECATED]",
+            "future": "[FUTURE]"
+        }.get(app_type.status.value, "[UNKNOWN]")
 
-    for plugin in plugins_info:
-        status_symbol = (
-            "✓"
-            if plugin["status"] == "available"
-            else "⧖"
-            if plugin["status"] == "planned"
-            else "○"
-        )
-        click.echo(f"  {status_symbol} {plugin['name']:<10} - {plugin['description']}")
+        click.echo(f"  {status_symbol} {app_type.name:<12} - {app_type.description}")
 
         if show_verbose:
-            click.echo(f"    Status: {plugin['status'].title()}")
-            click.echo(f"    Features: {', '.join(plugin['features'])}")
+            click.echo(f"    Display Name: {app_type.display_name}")
+            click.echo(f"    Status: {app_type.status.value.title()}")
+
+            if app_type.supported_languages:
+                languages = ", ".join(app_type.supported_languages)
+                click.echo(f"    Languages: {languages}")
+
+            if app_type.keywords:
+                keywords = ", ".join(app_type.keywords[:10])  # Show first 10 keywords
+                if len(app_type.keywords) > 10:
+                    keywords += f" (+{len(app_type.keywords) - 10} more)"
+                click.echo(f"    Keywords: {keywords}")
+
+            if app_type.features:
+                click.echo(f"    Features:")
+                for feature in app_type.features[:5]:  # Show first 5 features
+                    click.echo(f"      - {feature}")
+                if len(app_type.features) > 5:
+                    click.echo(f"      ... and {len(app_type.features) - 5} more")
+
+            if app_type.plugin_class:
+                click.echo(f"    Plugin Class: {app_type.plugin_class}")
+
             click.echo()
 
     if not show_verbose:
         click.echo()
         click.echo("Use --verbose for detailed plugin information")
+        click.echo("Use --status to filter by status (available, planned, experimental, deprecated, future)")
 
-    # TODO: Implement actual plugin discovery and listing
+    # Show summary
+    if show_verbose:
+        total_count = len(registry.list_all())
+        if status:
+            click.echo(f"Showing {len(app_types)} of {total_count} total application types")
+        else:
+            click.echo(f"Total application types: {total_count}")
+
+        # Show supported languages summary
+        all_languages = registry.get_supported_languages()
+        if all_languages:
+            languages_str = ", ".join(sorted(all_languages))
+            click.echo(f"Supported languages: {languages_str}")
+
     if global_verbose:
-        logger.debug("Plugin discovery not yet implemented")
+        logger.debug(f"Listed {len(app_types)} application types from registry")
 
 
 if __name__ == "__main__":
