@@ -5,20 +5,18 @@ Unit tests for core data structures and interfaces.
 from datetime import datetime
 from pathlib import Path
 
-import pytest
-
 from repodiff.core import (
-    Requirements,
-    ProjectStructure,
-    ValidationResult,
-    QualityGate,
-    OperationStatus,
-    OperationResult,
     GenerationProgress,
-    TemplateMetadata,
-    ScaffoldConfig,
     ImprovementSuggestion,
+    OperationResult,
+    OperationStatus,
+    ProjectStructure,
+    QualityGate,
     RefinementState,
+    Requirements,
+    ScaffoldConfig,
+    TemplateMetadata,
+    ValidationResult,
 )
 
 

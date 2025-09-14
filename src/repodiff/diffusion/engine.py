@@ -97,10 +97,12 @@ class DiffusionEngine:
 
         for result in results:
             if not result.passed:
-                improvements.extend([
-                    f"Fix {result.oracle_name} error: {error}"
-                    for error in result.errors
-                ])
+                improvements.extend(
+                    [
+                        f"Fix {result.oracle_name} error: {error}"
+                        for error in result.errors
+                    ]
+                )
 
         return improvements
 

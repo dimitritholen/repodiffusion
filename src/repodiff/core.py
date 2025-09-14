@@ -108,8 +108,10 @@ class ApplicationPlugin(ABC):
 
 # Unified result types for cross-application compatibility
 
+
 class OperationStatus(Enum):
     """Status of an operation across the system."""
+
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     SUCCESS = "success"
@@ -149,6 +151,7 @@ class GenerationProgress:
 
 # Application template and scaffold data models
 
+
 @dataclass
 class TemplateMetadata:
     """Metadata for application templates."""
@@ -161,7 +164,9 @@ class TemplateMetadata:
     tags: List[str] = field(default_factory=list)
     requirements: List[str] = field(default_factory=list)  # Prerequisites
     parameters: Dict[str, Any] = field(default_factory=dict)  # Configurable options
-    file_patterns: List[str] = field(default_factory=list)  # Files this template generates
+    file_patterns: List[str] = field(
+        default_factory=list
+    )  # Files this template generates
 
 
 @dataclass
