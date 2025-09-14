@@ -3,7 +3,7 @@ Requirements parser implementation.
 """
 
 import re
-from typing import Dict, List, Set, Tuple
+from typing import List, Tuple
 
 from repodiff.core import Requirements
 

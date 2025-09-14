@@ -16,7 +16,7 @@ from .cache import PluginCache
 from .discovery import PluginDiscovery, PluginInfo
 from .exceptions import PluginManagerError, PluginNotFoundError
 from .loader import PluginLoader
-from .validator import PluginValidator, PluginValidationResult
+from .validator import PluginValidationResult, PluginValidator
 
 logger = logging.getLogger(__name__)
 

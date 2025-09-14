@@ -285,7 +285,7 @@ class TestOllamaClientGeneration:
             assert response.eval_count == 20
 
             mock_request.assert_called_once_with(
-                "POST", "/api/generate", request.dict(exclude_none=True)
+                "POST", "/api/generate", request.model_dump(exclude_none=True)
             )
 
     @pytest.mark.asyncio

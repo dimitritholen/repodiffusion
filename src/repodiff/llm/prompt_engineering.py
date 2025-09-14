@@ -144,7 +144,7 @@ Follow these principles:
 
         features_text = ""
         if context.requirements and context.requirements.features:
-            features_text = f"\nKey features to implement:\n" + "\n".join(f"- {feature}" for feature in context.requirements.features)
+            features_text = "\nKey features to implement:\n" + "\n".join(f"- {feature}" for feature in context.requirements.features)
 
         user_prompt = f"""Generate a complete web application scaffold with the following requirements:
 

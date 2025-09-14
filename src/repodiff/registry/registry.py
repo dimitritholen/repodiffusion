@@ -273,13 +273,7 @@ class ApplicationTypeRegistry:
 
         for app_type in self._types.values():
             # Search in keywords
-            if keyword in app_type.keywords:
-                results.append(app_type)
-            # Search in description
-            elif keyword in app_type.description.lower():
-                results.append(app_type)
-            # Search in features
-            elif any(keyword in feature.lower() for feature in app_type.features):
+            if keyword in app_type.keywords or keyword in app_type.description.lower() or any(keyword in feature.lower() for feature in app_type.features):
                 results.append(app_type)
 
         return results

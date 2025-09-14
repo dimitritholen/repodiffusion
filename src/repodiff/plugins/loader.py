@@ -8,12 +8,12 @@ from class paths, with proper error handling and instance management.
 import importlib
 import inspect
 import logging
-from typing import Any, Dict, Optional, Type
+from typing import Any, Dict, Type
 
 from repodiff.core import ApplicationPlugin
 
 from .discovery import PluginInfo
-from .exceptions import PluginLoadError, PluginInterfaceError
+from .exceptions import PluginInterfaceError, PluginLoadError
 
 logger = logging.getLogger(__name__)
 

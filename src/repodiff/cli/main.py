@@ -5,14 +5,14 @@ Main CLI entry point for Repo Diffusion.
 import logging
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 import click
 
 from repodiff import __version__
-from repodiff.requirements.service import RequirementsAnalysisService
+from repodiff.registry import get_registry
 from repodiff.requirements.exceptions import RequirementsParsingError
-from repodiff.registry import ApplicationTypeRegistry, get_registry
+from repodiff.requirements.service import RequirementsAnalysisService
 
 
 def setup_logging(verbose: bool) -> None:
@@ -140,35 +140,34 @@ def generate(
                 if detected_confidence > 0.6:
                     click.echo(f"Note: Auto-detected type '{requirements.application_type}' "
                              f"(confidence: {detected_confidence:.2f}) differs from specified type")
-        else:
-            # Auto-detect application type
-            if requirements.application_type:
-                final_app_type = requirements.application_type
-                if verbose:
-                    logger.info(f"Auto-detected application type: {final_app_type}")
+        # Auto-detect application type
+        elif requirements.application_type:
+            final_app_type = requirements.application_type
+            if verbose:
+                logger.info(f"Auto-detected application type: {final_app_type}")
 
-                # Show detection confidence
-                type_scores = requirements_service.get_application_type_scores(prd_content)
-                top_score = type_scores[0] if type_scores else None
-                if top_score:
-                    confidence_text = f" (confidence: {top_score.confidence:.2f})"
-                    click.echo(f"Application type: {final_app_type} (auto-detected{confidence_text})")
+            # Show detection confidence
+            type_scores = requirements_service.get_application_type_scores(prd_content)
+            top_score = type_scores[0] if type_scores else None
+            if top_score:
+                confidence_text = f" (confidence: {top_score.confidence:.2f})"
+                click.echo(f"Application type: {final_app_type} (auto-detected{confidence_text})")
 
-                    if verbose and len(type_scores) > 1:
-                        click.echo("Other possible types:")
-                        for score in type_scores[1:3]:  # Show top 2 alternatives
-                            click.echo(f"  - {score.app_type}: {score.confidence:.2f}")
-                else:
-                    click.echo(f"Application type: {final_app_type} (auto-detected)")
+                if verbose and len(type_scores) > 1:
+                    click.echo("Other possible types:")
+                    for score in type_scores[1:3]:  # Show top 2 alternatives
+                        click.echo(f"  - {score.app_type}: {score.confidence:.2f}")
             else:
-                click.echo("Warning: Could not determine application type from requirements", err=True)
-                if not dry_run:
-                    click.echo("Consider using --type to specify explicitly", err=True)
-                    return
+                click.echo(f"Application type: {final_app_type} (auto-detected)")
+        else:
+            click.echo("Warning: Could not determine application type from requirements", err=True)
+            if not dry_run:
+                click.echo("Consider using --type to specify explicitly", err=True)
+                return
 
         # Show requirements summary
         if verbose:
-            click.echo(f"\nRequirements Summary:")
+            click.echo("\nRequirements Summary:")
             click.echo(f"Features: {len(requirements.features)} identified")
             click.echo(f"Constraints: {len(requirements.constraints)} identified")
 
@@ -186,7 +185,7 @@ def generate(
             return
 
         # TODO: Implement actual project generation based on application type
-        click.echo(f"\n[OK] Requirements analyzed successfully")
+        click.echo("\n[OK] Requirements analyzed successfully")
         click.echo(f"Ready to generate {final_app_type} application at: {output}")
         click.echo("[PENDING] Project generation logic not yet implemented")
 
@@ -324,7 +323,7 @@ def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> 
                 click.echo(f"    Keywords: {keywords}")
 
             if app_type.features:
-                click.echo(f"    Features:")
+                click.echo("    Features:")
                 for feature in app_type.features[:5]:  # Show first 5 features
                     click.echo(f"      - {feature}")
                 if len(app_type.features) > 5:

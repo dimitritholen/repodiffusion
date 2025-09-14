@@ -132,18 +132,17 @@ class PluginCache:
                 self._access_times.clear()
                 self._stats["cache_invalidations"] += cleared_count
                 logger.info(f"Cleared entire plugin cache ({cleared_count} plugins)")
-            else:
-                # Clear specific plugin
-                if app_type in self._cache:
-                    del self._cache[app_type]
-                    del self._access_times[app_type]
-                    self._stats["cache_invalidations"] += 1
-                    logger.debug(f"Invalidated cache for plugin: {app_type}")
+            # Clear specific plugin
+            elif app_type in self._cache:
+                del self._cache[app_type]
+                del self._access_times[app_type]
+                self._stats["cache_invalidations"] += 1
+                logger.debug(f"Invalidated cache for plugin: {app_type}")
 
         except Exception as e:
             logger.error(f"Cache invalidation error: {e}")
             raise PluginCacheError(
-                f"Failed to invalidate cache",
+                "Failed to invalidate cache",
                 operation="invalidate",
                 plugin_name=app_type
             ) from e
