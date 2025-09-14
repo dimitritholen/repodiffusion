@@ -100,15 +100,18 @@ class TestGenerateCommand:
     def test_generate_with_existing_file(self):
         """Test generate with valid requirements file."""
         with self.runner.isolated_filesystem():
-            # Create a dummy requirements file
+            # Create a requirements file that will successfully detect an application type
             Path("requirements.md").write_text(
-                "# Test Requirements\nBuild a simple app."
+                "# Web Application Requirements\n"
+                "Build a web application with user registration, login, "
+                "and a dashboard for managing tasks. The app should have "
+                "a React frontend and FastAPI backend."
             )
 
             result = self.runner.invoke(cli, ["generate", "requirements.md"])
             assert result.exit_code == 0
             assert "Generating application from requirements.md" in result.output
-            assert "not yet implemented" in result.output
+            assert "Project generation logic not yet implemented" in result.output
 
     def test_generate_with_app_type(self):
         """Test generate with application type specified."""
