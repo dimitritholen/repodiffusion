@@ -17,6 +17,7 @@ from .exceptions import (
     OllamaModelNotFoundError,
 )
 from .models import (
+    ApplicationGenerationResponse,
     GenerationResponse,
     HealthCheckResponse,
     LLMConfig,
@@ -27,6 +28,7 @@ from .prompt_engineering import (
     PromptContext,
     PromptEngineer,
 )
+from .response_parser import create_application_response_parser
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +154,33 @@ class LLMService(ABC):
             LLMServiceError: For generation failures
         """
 
+    @abstractmethod
+    async def generate_complete_application(
+        self,
+        operation_type: OperationType,
+        application_type: str,
+        context: Optional[PromptContext] = None,
+        model: Optional[str] = None,
+    ) -> ApplicationGenerationResponse:
+        """
+        Generate complete application with structured parsing.
+
+        This method combines application-aware code generation with response
+        parsing to extract structured application files and metadata.
+
+        Args:
+            operation_type: Type of operation (scaffold, refinement, etc.)
+            application_type: Target application type
+            context: Optional context for prompt generation
+            model: Optional model override
+
+        Returns:
+            Enhanced response with parsed application structure
+
+        Raises:
+            LLMServiceError: For generation or parsing failures
+        """
+
 
 class OllamaLLMService(LLMService):
     """
@@ -167,6 +196,7 @@ class OllamaLLMService(LLMService):
         self.client = OllamaClient(config)
         self._prompts = self._initialize_prompts()
         self.prompt_engineer = PromptEngineer()
+        self.response_parser = create_application_response_parser()
 
     def _initialize_prompts(self) -> Dict[str, str]:
         """Initialize system prompts for different operations."""
@@ -487,6 +517,58 @@ Provide clear, implementable suggestions with explanations."""
             raise LLMServiceError(
                 f"Unexpected error in application code generation: {e!s}",
                 operation="generate_application_code"
+            ) from e
+
+    async def generate_complete_application(
+        self,
+        operation_type: OperationType,
+        application_type: str,
+        context: Optional[PromptContext] = None,
+        model: Optional[str] = None,
+    ) -> ApplicationGenerationResponse:
+        """Generate complete application with structured parsing."""
+        try:
+            logger.info(
+                f"Generating complete {operation_type.value} application "
+                f"of type {application_type}"
+            )
+
+            # First generate the raw application code
+            raw_response = await self.generate_application_code(
+                operation_type=operation_type,
+                application_type=application_type,
+                context=context,
+                model=model,
+            )
+
+            # Parse the response to extract structured application
+            parsed_response = self.response_parser.parse_application_response(
+                response=raw_response,
+                expected_app_type=application_type,
+            )
+
+            logger.info(
+                f"Application parsing complete: "
+                f"success={parsed_response.parsing_success}, "
+                f"files={parsed_response.extracted_application.total_files if parsed_response.extracted_application else 0}"
+            )
+
+            return parsed_response
+
+        except LLMServiceError:
+            # Re-raise LLMServiceError from generate_application_code
+            raise
+
+        except Exception as e:
+            logger.error(f"Unexpected error during complete application generation: {e}")
+            raise LLMServiceError(
+                f"Complete application generation failed: {e!s}",
+                operation="generate_complete_application",
+                service_context={
+                    "operation_type": operation_type.value,
+                    "application_type": application_type,
+                    "model": model or self.config.default_model,
+                }
             ) from e
 
     def get_supported_application_types(self) -> List[str]:

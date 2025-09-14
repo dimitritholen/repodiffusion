@@ -18,6 +18,13 @@ from .exceptions import (
     OllamaResponseError,
 )
 from .models import (
+    ApplicationGenerationResponse,
+    ApplicationMetadata,
+    BuildInstruction,
+    ExtractedApplication,
+    ExtractedFile,
+    FileType,
+    GenerationResponse,
     LLMConfig,
     OllamaRequest,
     OllamaResponse,
@@ -32,6 +39,7 @@ from .prompt_engineering import (
     PromptEngineer,
     WebApplicationPromptStrategy,
 )
+from .response_parser import ApplicationResponseParser, create_application_response_parser
 from .service import LLMService, OllamaLLMService
 
 __all__ = [
@@ -40,15 +48,26 @@ __all__ = [
     "OllamaConnectionError",
     "OllamaModelNotFoundError",
     "OllamaResponseError",
-    # Models
+    # Core Models
     "LLMConfig",
     "OllamaRequest",
     "OllamaResponse",
+    "GenerationResponse",
+    # Application Parsing Models
+    "ApplicationGenerationResponse",
+    "ApplicationMetadata",
+    "BuildInstruction",
+    "ExtractedApplication",
+    "ExtractedFile",
+    "FileType",
     # Services
     "LLMService",
     "OllamaLLMService",
     # Clients
     "OllamaClient",
+    # Response Parsing
+    "ApplicationResponseParser",
+    "create_application_response_parser",
     # Prompt Engineering
     "ApplicationPromptStrategy",
     "CLIApplicationPromptStrategy",
