@@ -22,10 +22,10 @@
 ## Phase 2: Core Infrastructure (Weeks 1-2)
 
 ### CLI System & Project Management
-- [ ] Implement argument parsing with click or typer
-- [ ] Add commands: generate, refine, plugins, --type, --dry-run, --verbose
-- [ ] Configure logging system with appropriate levels
-- [ ] Add project state management and persistence
+- [x] Implement argument parsing with click or typer
+- [x] Add commands: generate, refine, plugins, --type, --dry-run, --verbose
+- [x] Configure logging system with appropriate levels
+- [x] Add project state management and persistence
 
 ### Application Type Detection
 - [ ] Create requirements parsing and analysis system
