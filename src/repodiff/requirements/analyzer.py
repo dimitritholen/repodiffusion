@@ -135,7 +135,7 @@ class ApplicationTypeAnalyzer:
             confidence = 0.0
 
         # Generate reasoning
-        keywords_text = ', '.join(matched_keywords[:MAX_KEYWORDS_DISPLAY])
+        keywords_text = ", ".join(matched_keywords[:MAX_KEYWORDS_DISPLAY])
         reasoning = f"Found {len(matched_keywords)} words: {keywords_text}"
         if len(matched_keywords) > MAX_KEYWORDS_DISPLAY:
             reasoning += f" (and {len(matched_keywords) - MAX_KEYWORDS_DISPLAY} more)"

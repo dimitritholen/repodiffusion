@@ -126,9 +126,7 @@ class RequirementsParser:
         constraints = self._extract_constraints_enhanced(prd_text)
 
         # Apply semantic analysis to improve classification
-        features, constraints = self._apply_semantic_analysis(
-            features, constraints
-        )
+        features, constraints = self._apply_semantic_analysis(features, constraints)
 
         return Requirements(
             text=prd_text.strip(), features=features, constraints=constraints
@@ -138,7 +136,6 @@ class RequirementsParser:
         """Extract features from text using pattern matching."""
         features = []
         lines = text.split("\n")
-
 
         for raw_line in lines:
             line = raw_line.strip()

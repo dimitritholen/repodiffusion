@@ -76,7 +76,9 @@ class PluginValidator:
             "metadata_inconsistencies": 0,
         }
 
-    def validate_interface(self, plugin: ApplicationPlugin) -> PluginValidationResult:  # noqa: PLR0912
+    def validate_interface(
+        self, plugin: ApplicationPlugin
+    ) -> PluginValidationResult:  # noqa: PLR0912
         """
         Validate plugin implements ApplicationPlugin interface correctly.
 

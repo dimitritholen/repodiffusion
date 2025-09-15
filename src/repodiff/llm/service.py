@@ -282,9 +282,7 @@ Provide clear, implementable suggestions with explanations.""",
 
         except Exception as e:
             logger.exception("Unexpected error during code generation")
-            raise LLMServiceError(
-                "", operation="generate_code"
-            ) from e
+            raise LLMServiceError("", operation="generate_code") from e
 
     async def analyze_requirements(
         self,
@@ -324,9 +322,7 @@ Provide clear, implementable suggestions with explanations.""",
 
         except Exception as e:
             logger.exception("Requirements analysis failed")
-            raise LLMServiceError(
-                "", operation="analyze_requirements"
-            ) from e
+            raise LLMServiceError("", operation="analyze_requirements") from e
 
     async def suggest_improvements(
         self,
@@ -368,9 +364,7 @@ Provide clear, implementable suggestions with explanations.""",
 
         except Exception as e:
             logger.exception("Code improvement suggestion failed")
-            raise LLMServiceError(
-                "", operation="suggest_improvements"
-            ) from e
+            raise LLMServiceError("", operation="suggest_improvements") from e
 
     async def health_check(self) -> HealthCheckResponse:
         """Check Ollama service health."""
@@ -422,9 +416,7 @@ Provide clear, implementable suggestions with explanations.""",
 
         except Exception as e:
             logger.exception("Failed to get available models")
-            raise LLMServiceError(
-                "", operation="get_available_models"
-            ) from e
+            raise LLMServiceError("", operation="get_available_models") from e
 
     async def generate_application_code(
         self,

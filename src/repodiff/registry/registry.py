@@ -313,7 +313,8 @@ class ApplicationTypeRegistry:
         keyword = keyword.lower()
 
         return [
-            app_type for app_type in self._types.values()
+            app_type
+            for app_type in self._types.values()
             if (
                 keyword in app_type.keywords
                 or keyword in app_type.description.lower()
