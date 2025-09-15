@@ -113,7 +113,7 @@ class OllamaClient:
                         method, url, json_data, start_time
                     )
 
-            except httpx.TimeoutException as e:
+            except httpx.TimeoutException as e:  # noqa: PERF203
                 if attempt == self.config.max_retries:
                     raise OllamaTimeoutError(
                         self.config.timeout, f"{method} {endpoint}"
@@ -135,9 +135,9 @@ class OllamaClient:
                 OllamaModelBusyError,
                 OllamaResponseError,
                 OllamaInvalidResponseError,
-            ) as e:
+            ):
                 # These errors should be raised immediately without retry
-                raise e
+                raise
 
             except Exception as e:
                 if attempt == self.config.max_retries:
@@ -152,7 +152,7 @@ class OllamaClient:
         method: str,
         url: str,
         json_data: Optional[Dict[str, Any]],
-        start_time: float,
+        _start_time: float,
     ) -> Dict[str, Any]:
         """Handle non-streaming HTTP response."""
         if self._client is None:
@@ -198,7 +198,7 @@ class OllamaClient:
         method: str,
         url: str,
         json_data: Optional[Dict[str, Any]],
-        start_time: float,
+        _start_time: float,
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """Handle streaming HTTP response."""
         if self._client is None:

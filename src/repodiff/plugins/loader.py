@@ -50,7 +50,7 @@ class PluginLoader:
         """
         try:
             logger.info(
-                f"Loading plugin: {plugin_info.app_type} from {plugin_info.plugin_class_path}"
+                f"Load: {plugin_info.app_type} from {plugin_info.plugin_class_path}"
             )
 
             # Import plugin class
@@ -103,7 +103,7 @@ class PluginLoader:
         try:
             # Split module path and class name
             if "." not in class_path:
-                raise PluginLoadError(
+                raise PluginLoadError(  # noqa: TRY301
                     "",
                     plugin_class_path=class_path,
                 )
@@ -116,7 +116,7 @@ class PluginLoader:
 
             # Get class from module
             if not hasattr(module, class_name):
-                raise PluginLoadError(
+                raise PluginLoadError(  # noqa: TRY301
                     "",
                     plugin_class_path=class_path,
                     module_name=module_path,
@@ -126,9 +126,7 @@ class PluginLoader:
 
             # Verify it's a class
             if not inspect.isclass(plugin_class):
-                raise PluginLoadError(
-                    "", plugin_class_path=class_path
-                )
+                raise PluginLoadError("", plugin_class_path=class_path)  # noqa: TRY301
 
         except ImportError as e:
             logger.exception(f"Failed to import module {module_path}")
@@ -174,7 +172,7 @@ class PluginLoader:
 
             # Verify it's an ApplicationPlugin instance
             if not isinstance(plugin_instance, ApplicationPlugin):
-                raise PluginLoadError(
+                raise PluginLoadError(  # noqa: TRY301
                     "",
                     plugin_class_path=f"{plugin_class.__module__}.{plugin_class.__name__}",
                 )

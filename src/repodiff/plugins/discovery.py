@@ -109,7 +109,7 @@ class PluginDiscovery:
                             self._discovery_stats["registry_discoveries"] += 1
 
                             logger.debug(
-                                f"Discovered plugin: {app_type.name} -> {app_type.plugin_class}"
+                                f"Plugin: {app_type.name} -> {app_type.plugin_class}"
                             )
 
                     except Exception as e:
@@ -152,13 +152,13 @@ class PluginDiscovery:
                 try:
                     plugins_in_dir = self._scan_directory(directory)
                     discovered.extend(plugins_in_dir)
-                except Exception as e:
+                except Exception as e:  # noqa: PERF203
                     logger.warning(f"Failed to scan directory {directory}: {e}")
                     failed_paths.append(str(directory))
                     self._discovery_stats["discovery_errors"] += 1
 
             if failed_paths and not discovered:
-                raise PluginDiscoveryError(
+                raise PluginDiscoveryError(  # noqa: TRY301
                     "",
                     discovery_type="directory",
                     failed_paths=failed_paths,
@@ -201,7 +201,7 @@ class PluginDiscovery:
                 try:
                     plugins_in_package = self._scan_package(package_name)
                     discovered.extend(plugins_in_package)
-                except Exception as e:
+                except Exception as e:  # noqa: PERF203
                     logger.warning(f"Failed to scan package {package_name}: {e}")
                     failed_packages.append(package_name)
                     self._discovery_stats["discovery_errors"] += 1
@@ -299,7 +299,6 @@ class PluginDiscovery:
                     and issubclass(obj, ApplicationPlugin)
                     and not inspect.isabstract(obj)
                 ):
-
                     # Try to get plugin name
                     try:
                         plugin_instance = obj()
@@ -319,7 +318,7 @@ class PluginDiscovery:
                             self._discovered_plugins.add(class_path)
 
                             logger.debug(
-                                f"Discovered plugin from file: {app_type} -> {class_path}"
+                                f"Found plugin from file: {app_type} -> {class_path}"
                             )
 
                     except Exception as e:

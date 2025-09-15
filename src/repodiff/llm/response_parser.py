@@ -91,8 +91,8 @@ class ApplicationResponseParser:
                     if extracted_app and extracted_app.total_files > 0:
                         parsing_success = True
                         logger.info(
-                            f"Successfully parsed application with {extracted_app.total_files} files "
-                            f"using strategy: {strategy.__name__}"
+                            f"Parsed application with {extracted_app.total_files} files"
+                            f" using strategy: {strategy.__name__}"
                         )
                         break
                     else:
@@ -416,7 +416,7 @@ class ApplicationResponseParser:
                 matches = re.findall(pattern, content, re.MULTILINE)
                 dependencies.extend(matches)
 
-        elif file_type == FileType.JAVASCRIPT or file_type == FileType.TYPESCRIPT:
+        elif file_type in {FileType.JAVASCRIPT, FileType.TYPESCRIPT}:
             # JS/TS imports and requires
             import_patterns = [
                 r'require\([\'"]([^\'"\)]+)[\'"]',
@@ -567,10 +567,10 @@ class ApplicationResponseParser:
                         port = int(match)
                         if MIN_VALID_PORT <= port <= MAX_VALID_PORT:  # Valid port range
                             ports.append(port)
-                    except ValueError:
+                    except ValueError:  # noqa: PERF203
                         continue
 
-        return sorted(list(set(ports)))
+        return sorted(set(ports))
 
     def _parse_build_instructions(
         self, instructions_data: List[Any]

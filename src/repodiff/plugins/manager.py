@@ -2,7 +2,7 @@
 Main plugin manager for comprehensive plugin management.
 
 This module provides the primary interface for plugin operations,
-orchestrating discovery, loading, validation, and caching of ApplicationPlugin instances.
+managing discovery, loading, validation, and caching of ApplicationPlugin instances.
 """
 
 import logging
@@ -41,7 +41,7 @@ class PluginManager:
         Args:
             registry: Application type registry containing plugin metadata
             cache_size: Maximum number of plugins to cache (default: 50)
-            auto_validate: Whether to automatically validate plugins on load (default: True)
+            auto_validate: Whether to auto validate plugins on load (default: True)
         """
         self.registry = registry
         self.auto_validate = auto_validate
@@ -69,7 +69,7 @@ class PluginManager:
         }
 
         logger.info(
-            f"Initialized PluginManager with cache_size={cache_size}, auto_validate={auto_validate}"
+            f"PluginManager: cache_size={cache_size}, auto_validate={auto_validate}"
         )
 
     def discover_plugins(self, directories: Optional[List[Path]] = None) -> int:
@@ -158,7 +158,7 @@ class PluginManager:
 
             # Check if plugin is known but failed previously
             if app_type in self._failed_plugins:
-                raise PluginNotFoundError(
+                raise PluginNotFoundError(  # noqa: TRY301
                     "",
                     available_plugins=self.list_available_plugins(),
                 )
@@ -171,7 +171,7 @@ class PluginManager:
                     self.discover_plugins()
 
                 if app_type not in self._discovered_plugins:
-                    raise PluginNotFoundError(
+                    raise PluginNotFoundError(  # noqa: TRY301
                         "",
                         available_plugins=self.list_available_plugins(),
                     )
@@ -209,9 +209,7 @@ class PluginManager:
                 self._failed_plugins.add(app_type)
                 self._stats["plugins_failed"] += 1
                 logger.exception(f"Failed to load plugin {app_type}")
-                raise PluginManagerError(
-                    ""
-                ) from e
+                raise PluginManagerError("") from e
             else:
                 logger.info(f"Successfully loaded and cached plugin: {app_type}")
                 return plugin
@@ -220,9 +218,7 @@ class PluginManager:
             raise
         except Exception as e:
             logger.exception(f"Unexpected error getting plugin {app_type}")
-            raise PluginManagerError(
-                ""
-            ) from e
+            raise PluginManagerError("") from e
 
     def list_available_plugins(self) -> List[str]:
         """
@@ -282,9 +278,7 @@ class PluginManager:
 
         except Exception as e:
             logger.exception(f"Plugin validation failed for {app_type}")
-            raise PluginManagerError(
-                ""
-            ) from e
+            raise PluginManagerError("") from e
         else:
             return validation_result
 
@@ -328,9 +322,7 @@ class PluginManager:
 
         except Exception as e:
             logger.exception(f"Failed to reload plugin {app_type}")
-            raise PluginManagerError(
-                ""
-            ) from e
+            raise PluginManagerError("") from e
         else:
             logger.info(f"Successfully reloaded plugin: {app_type}")
             return True
