@@ -311,18 +311,15 @@ class ApplicationTypeRegistry:
             List of application types matching the keyword
         """
         keyword = keyword.lower()
-        results = []
 
-        for app_type in self._types.values():
-            # Search in keywords
+        return [
+            app_type for app_type in self._types.values()
             if (
                 keyword in app_type.keywords
                 or keyword in app_type.description.lower()
                 or any(keyword in feature.lower() for feature in app_type.features)
-            ):
-                results.append(app_type)
-
-        return results
+            )
+        ]
 
     def get_supported_languages(self) -> Set[str]:
         """
@@ -338,13 +335,8 @@ class ApplicationTypeRegistry:
         return languages
 
 
-# Global registry instance
-_registry: Optional[ApplicationTypeRegistry] = None
-
-
 def get_registry() -> ApplicationTypeRegistry:
     """Get the global application type registry instance."""
-    global _registry
-    if _registry is None:
-        _registry = ApplicationTypeRegistry()
-    return _registry
+    if not hasattr(get_registry, "_registry"):
+        get_registry._registry = ApplicationTypeRegistry()
+    return get_registry._registry

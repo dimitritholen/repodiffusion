@@ -20,7 +20,7 @@ class PluginManagerError(Exception):
         self,
         message: str,
         error_code: Optional[str] = None,
-        context: Optional[Dict[str, Any]] = None
+        context: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Initialize plugin manager exception."""
         super().__init__(message)
@@ -47,13 +47,13 @@ class PluginDiscoveryError(PluginManagerError):
         message: str,
         discovery_type: Optional[str] = None,
         failed_paths: Optional[List[str]] = None,
-        original_error: Optional[Exception] = None
+        original_error: Optional[Exception] = None,
     ) -> None:
         """Initialize plugin discovery error."""
         context = {
             "discovery_type": discovery_type,
             "failed_paths": failed_paths or [],
-            "original_error": str(original_error) if original_error else None
+            "original_error": str(original_error) if original_error else None,
         }
         super().__init__(message, "PLUGIN_DISCOVERY_ERROR", context)
         self.discovery_type = discovery_type
@@ -74,13 +74,13 @@ class PluginLoadError(PluginManagerError):
         message: str,
         plugin_class_path: Optional[str] = None,
         module_name: Optional[str] = None,
-        original_error: Optional[Exception] = None
+        original_error: Optional[Exception] = None,
     ) -> None:
         """Initialize plugin load error."""
         context = {
             "plugin_class_path": plugin_class_path,
             "module_name": module_name,
-            "original_error": str(original_error) if original_error else None
+            "original_error": str(original_error) if original_error else None,
         }
         super().__init__(message, "PLUGIN_LOAD_ERROR", context)
         self.plugin_class_path = plugin_class_path
@@ -101,13 +101,13 @@ class PluginValidationError(PluginManagerError):
         message: str,
         plugin_name: Optional[str] = None,
         validation_type: Optional[str] = None,
-        failed_checks: Optional[List[str]] = None
+        failed_checks: Optional[List[str]] = None,
     ) -> None:
         """Initialize plugin validation error."""
         context = {
             "plugin_name": plugin_name,
             "validation_type": validation_type,
-            "failed_checks": failed_checks or []
+            "failed_checks": failed_checks or [],
         }
         super().__init__(message, "PLUGIN_VALIDATION_ERROR", context)
         self.plugin_name = plugin_name
@@ -124,9 +124,7 @@ class PluginNotFoundError(PluginManagerError):
     """
 
     def __init__(
-        self,
-        plugin_name: str,
-        available_plugins: Optional[List[str]] = None
+        self, plugin_name: str, available_plugins: Optional[List[str]] = None
     ) -> None:
         """Initialize plugin not found error."""
         message = f"Plugin '{plugin_name}' not found"
@@ -135,7 +133,7 @@ class PluginNotFoundError(PluginManagerError):
 
         context = {
             "requested_plugin": plugin_name,
-            "available_plugins": available_plugins or []
+            "available_plugins": available_plugins or [],
         }
         super().__init__(message, "PLUGIN_NOT_FOUND", context)
         self.plugin_name = plugin_name
@@ -155,13 +153,13 @@ class PluginInterfaceError(PluginManagerError):
         message: str,
         plugin_class_path: Optional[str] = None,
         missing_methods: Optional[List[str]] = None,
-        interface_name: str = "ApplicationPlugin"
+        interface_name: str = "ApplicationPlugin",
     ) -> None:
         """Initialize plugin interface error."""
         context = {
             "plugin_class_path": plugin_class_path,
             "missing_methods": missing_methods or [],
-            "interface_name": interface_name
+            "interface_name": interface_name,
         }
         super().__init__(message, "PLUGIN_INTERFACE_ERROR", context)
         self.plugin_class_path = plugin_class_path
@@ -181,13 +179,10 @@ class PluginCacheError(PluginManagerError):
         self,
         message: str,
         operation: Optional[str] = None,
-        plugin_name: Optional[str] = None
+        plugin_name: Optional[str] = None,
     ) -> None:
         """Initialize plugin cache error."""
-        context = {
-            "operation": operation,
-            "plugin_name": plugin_name
-        }
+        context = {"operation": operation, "plugin_name": plugin_name}
         super().__init__(message, "PLUGIN_CACHE_ERROR", context)
         self.operation = operation
         self.plugin_name = plugin_name

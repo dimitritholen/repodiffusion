@@ -1,8 +1,10 @@
 """
 Tests for the diffusion engine.
 """
+
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, MagicMock
 
 from repodiff.core import (
     ApplicationPlugin,
@@ -21,7 +23,7 @@ def sample_requirements():
     return Requirements(
         text="Create a web application with user authentication",
         features=["web interface", "user authentication"],
-        constraints=["must use Python"]
+        constraints=["must use Python"],
     )
 
 
@@ -75,22 +77,18 @@ class TestDiffusionEngine:
         """Test successful application generation on first iteration."""
         # Mock all oracles passing
         oracle1_result = ValidationResult(
-            oracle_name="test_oracle",
-            passed=True,
-            errors=[],
-            warnings=[],
-            details={}
+            oracle_name="test_oracle", passed=True, errors=[], warnings=[], details={}
         )
         oracle2_result = ValidationResult(
-            oracle_name="type_oracle",
-            passed=True,
-            errors=[],
-            warnings=[],
-            details={}
+            oracle_name="type_oracle", passed=True, errors=[], warnings=[], details={}
         )
 
-        mock_plugin.define_oracles.return_value[0].validate.return_value = oracle1_result
-        mock_plugin.define_oracles.return_value[1].validate.return_value = oracle2_result
+        mock_plugin.define_oracles.return_value[0].validate.return_value = (
+            oracle1_result
+        )
+        mock_plugin.define_oracles.return_value[1].validate.return_value = (
+            oracle2_result
+        )
 
         success, project = diffusion_engine.generate_application(
             sample_requirements, mock_plugin
@@ -110,26 +108,24 @@ class TestDiffusionEngine:
             passed=False,
             errors=["Test error"],
             warnings=[],
-            details={}
+            details={},
         )
         passing_result = ValidationResult(
-            oracle_name="test_oracle",
-            passed=True,
-            errors=[],
-            warnings=[],
-            details={}
+            oracle_name="test_oracle", passed=True, errors=[], warnings=[], details={}
         )
 
         oracle = mock_plugin.define_oracles.return_value[0]
         oracle.validate.side_effect = [failing_result, passing_result]
 
         # Second oracle always passes
-        mock_plugin.define_oracles.return_value[1].validate.return_value = ValidationResult(
-            oracle_name="type_oracle",
-            passed=True,
-            errors=[],
-            warnings=[],
-            details={}
+        mock_plugin.define_oracles.return_value[1].validate.return_value = (
+            ValidationResult(
+                oracle_name="type_oracle",
+                passed=True,
+                errors=[],
+                warnings=[],
+                details={},
+            )
         )
 
         success, project = diffusion_engine.generate_application(
@@ -149,7 +145,7 @@ class TestDiffusionEngine:
             passed=False,
             errors=["Persistent error"],
             warnings=[],
-            details={}
+            details={},
         )
 
         for oracle in mock_plugin.define_oracles.return_value:
@@ -222,7 +218,7 @@ class TestDiffusionEngine:
         expected = [
             "Fix oracle2 error: error1",
             "Fix oracle2 error: error2",
-            "Fix oracle3 error: error3"
+            "Fix oracle3 error: error3",
         ]
         assert improvements == expected
 

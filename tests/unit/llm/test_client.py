@@ -327,9 +327,7 @@ class TestOllamaClientGeneration:
         with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_stream_generator()
 
-            responses = []
-            async for response in client.generate_stream(request):
-                responses.append(response)
+            responses = [response async for response in client.generate_stream(request)]
 
             assert len(responses) == 2
             assert responses[0].response == "Generated "
@@ -420,9 +418,9 @@ class TestOllamaClientModelManagement:
         with patch.object(client, "_make_request") as mock_request:
             mock_request.return_value = mock_stream_generator()
 
-            progress_updates = []
-            async for update in client.pull_model("new-model"):
-                progress_updates.append(update)
+            progress_updates = [
+                update async for update in client.pull_model("new-model")
+            ]
 
             assert len(progress_updates) == 3
             assert progress_updates[0]["status"] == "pulling"
@@ -511,9 +509,7 @@ class TestOllamaClientChatOperations:
             mock_request.return_value = mock_stream()
 
             result = await client.chat("test-model", messages, stream=True)
-            chunks = []
-            async for chunk in result:
-                chunks.append(chunk)
+            chunks = [chunk async for chunk in result]
 
             assert len(chunks) == 2
             assert chunks[0]["message"]["content"] == "Hello "

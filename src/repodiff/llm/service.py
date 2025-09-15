@@ -202,7 +202,7 @@ class OllamaLLMService(LLMService):
     def _initialize_prompts(self) -> Dict[str, str]:
         """Initialize system prompts for different operations."""
         return {
-            "code_generation": """You are an expert software engineer specializing in clean, maintainable code generation.
+            "code_generation": """You are an expert engineer generating clean code.
 
 Follow these principles:
 - Write clean, readable code with appropriate comments
@@ -211,8 +211,8 @@ Follow these principles:
 - Use meaningful variable and function names
 - Structure code for maintainability and testability
 
-Generate code that directly addresses the requirements. Focus on correctness and clarity.""",
-            "requirements_analysis": """You are an expert business analyst and software architect.
+Generate correct, clear code that addresses requirements.""",
+            "requirements_analysis": """You are an expert analyst and architect.
 
 Analyze the provided requirements and extract:
 - Core functional requirements
@@ -222,7 +222,7 @@ Analyze the provided requirements and extract:
 - Potential risks and considerations
 
 Provide structured, actionable analysis that can guide implementation decisions.""",
-            "code_improvement": """You are an expert code reviewer and software engineer.
+            "code_improvement": """You are an expert code reviewer and engineer.
 
 Analyze the provided code and error messages, then suggest specific improvements:
 - Fix identified errors and issues
@@ -552,10 +552,12 @@ Provide clear, implementable suggestions with explanations.""",
                 expected_app_type=application_type,
             )
 
+            app = parsed_response.extracted_application
+            file_count = app.total_files if app else 0
             logger.info(
                 f"Application parsing complete: "
                 f"success={parsed_response.parsing_success}, "
-                f"files={parsed_response.extracted_application.total_files if parsed_response.extracted_application else 0}"
+                f"files={file_count}"
             )
 
         except LLMServiceError:
@@ -643,7 +645,7 @@ Respond in JSON format with clear sections for each analysis area."""
         context: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Build prompt for code improvement suggestions."""
-        prompt = f"""Please analyze the following code and suggest improvements to fix the identified errors:
+        prompt = f"""Analyze the code and suggest fixes for the identified errors:
 
 Current code:
 ```

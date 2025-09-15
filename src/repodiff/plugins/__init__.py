@@ -46,5 +46,5 @@ __all__ = [
     "PluginNotFoundError",
     "PluginValidationError",
     "PluginValidationResult",
-    "PluginValidator"
+    "PluginValidator",
 ]

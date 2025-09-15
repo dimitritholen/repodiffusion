@@ -5,14 +5,14 @@ Tests the PluginLoader class for loading and instantiating plugins,
 including error handling and interface validation.
 """
 
-import importlib
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import Mock, patch, MagicMock
 
 from repodiff.core import ApplicationPlugin
-from repodiff.plugins.loader import PluginLoader
 from repodiff.plugins.discovery import PluginInfo
-from repodiff.plugins.exceptions import PluginLoadError, PluginInterfaceError
+from repodiff.plugins.exceptions import PluginInterfaceError, PluginLoadError
+from repodiff.plugins.loader import PluginLoader
 
 
 # Test plugin classes for testing
@@ -82,7 +82,7 @@ class TestPluginLoader:
         assert stats["failed_loads"] == 0
         assert stats["interface_violations"] == 0
 
-    @patch('importlib.import_module')
+    @patch("importlib.import_module")
     def test_import_plugin_class_success(self, mock_import):
         """Test successful plugin class import."""
         # Mock module with plugin class
@@ -100,7 +100,7 @@ class TestPluginLoader:
         with pytest.raises(PluginLoadError, match="Invalid class path format"):
             self.loader.import_plugin_class("InvalidFormat")
 
-    @patch('importlib.import_module')
+    @patch("importlib.import_module")
     def test_import_plugin_class_module_not_found(self, mock_import):
         """Test import with non-existent module."""
         mock_import.side_effect = ImportError("No module named 'nonexistent'")
@@ -108,7 +108,7 @@ class TestPluginLoader:
         with pytest.raises(PluginLoadError, match="Failed to import module"):
             self.loader.import_plugin_class("nonexistent.module.Plugin")
 
-    @patch('importlib.import_module')
+    @patch("importlib.import_module")
     def test_import_plugin_class_class_not_found(self, mock_import):
         """Test import with non-existent class."""
         mock_module = MagicMock()
@@ -118,7 +118,7 @@ class TestPluginLoader:
         with pytest.raises(PluginLoadError, match="Class 'NonExistentClass' not found"):
             self.loader.import_plugin_class("test.module.NonExistentClass")
 
-    @patch('importlib.import_module')
+    @patch("importlib.import_module")
     def test_import_plugin_class_not_a_class(self, mock_import):
         """Test import when target is not a class."""
         mock_module = MagicMock()
@@ -138,7 +138,9 @@ class TestPluginLoader:
 
     def test_instantiate_plugin_not_application_plugin(self):
         """Test instantiation of class that doesn't inherit from ApplicationPlugin."""
-        with pytest.raises(PluginLoadError, match="is not an ApplicationPlugin instance"):
+        with pytest.raises(
+            PluginLoadError, match="is not an ApplicationPlugin instance"
+        ):
             self.loader.instantiate_plugin(NotAPlugin)
 
     def test_validate_plugin_class_valid(self):
@@ -152,7 +154,9 @@ class TestPluginLoader:
 
     def test_validate_plugin_class_not_subclass(self):
         """Test validation of class that doesn't inherit from ApplicationPlugin."""
-        with pytest.raises(PluginInterfaceError, match="does not inherit from ApplicationPlugin"):
+        with pytest.raises(
+            PluginInterfaceError, match="does not inherit from ApplicationPlugin"
+        ):
             self.loader._validate_plugin_class(NotAPlugin, "test.NotAPlugin")
 
         stats = self.loader.get_load_stats()
@@ -161,13 +165,15 @@ class TestPluginLoader:
     def test_validate_plugin_class_abstract(self):
         """Test validation of abstract plugin class."""
         with pytest.raises(PluginInterfaceError, match="is abstract, missing methods"):
-            self.loader._validate_plugin_class(AbstractTestPlugin, "test.AbstractTestPlugin")
+            self.loader._validate_plugin_class(
+                AbstractTestPlugin, "test.AbstractTestPlugin"
+            )
 
         stats = self.loader.get_load_stats()
         assert stats["interface_violations"] == 1
 
-    @patch.object(PluginLoader, 'import_plugin_class')
-    @patch.object(PluginLoader, 'instantiate_plugin')
+    @patch.object(PluginLoader, "import_plugin_class")
+    @patch.object(PluginLoader, "instantiate_plugin")
     def test_load_plugin_success(self, mock_instantiate, mock_import):
         """Test successful plugin loading."""
         # Setup mocks
@@ -178,7 +184,7 @@ class TestPluginLoader:
         plugin_info = PluginInfo(
             app_type="test_plugin",
             plugin_class_path="test.module.ValidTestPlugin",
-            source_type="registry"
+            source_type="registry",
         )
 
         result = self.loader.load_plugin(plugin_info)
@@ -191,7 +197,7 @@ class TestPluginLoader:
         assert stats["successful_loads"] == 1
         assert stats["failed_loads"] == 0
 
-    @patch.object(PluginLoader, 'import_plugin_class')
+    @patch.object(PluginLoader, "import_plugin_class")
     def test_load_plugin_import_error(self, mock_import):
         """Test plugin loading with import error."""
         mock_import.side_effect = PluginLoadError("Import failed")
@@ -199,7 +205,7 @@ class TestPluginLoader:
         plugin_info = PluginInfo(
             app_type="test_plugin",
             plugin_class_path="test.module.FailingPlugin",
-            source_type="registry"
+            source_type="registry",
         )
 
         with pytest.raises(PluginLoadError, match="Import failed"):
@@ -209,8 +215,8 @@ class TestPluginLoader:
         assert stats["successful_loads"] == 0
         assert stats["failed_loads"] == 1
 
-    @patch.object(PluginLoader, 'import_plugin_class')
-    @patch.object(PluginLoader, 'instantiate_plugin')
+    @patch.object(PluginLoader, "import_plugin_class")
+    @patch.object(PluginLoader, "instantiate_plugin")
     def test_load_plugin_name_mismatch_warning(self, mock_instantiate, mock_import):
         """Test plugin loading with name mismatch (should warn but succeed)."""
         mock_import.return_value = ValidTestPlugin
@@ -221,10 +227,10 @@ class TestPluginLoader:
         plugin_info = PluginInfo(
             app_type="different_name",  # Doesn't match plugin's actual name
             plugin_class_path="test.module.ValidTestPlugin",
-            source_type="registry"
+            source_type="registry",
         )
 
-        with patch('repodiff.plugins.loader.logger') as mock_logger:
+        with patch("repodiff.plugins.loader.logger") as mock_logger:
             result = self.loader.load_plugin(plugin_info)
 
             # Should still succeed but log warning
@@ -234,7 +240,7 @@ class TestPluginLoader:
         stats = self.loader.get_load_stats()
         assert stats["successful_loads"] == 1
 
-    @patch.object(PluginLoader, 'import_plugin_class')
+    @patch.object(PluginLoader, "import_plugin_class")
     def test_load_plugin_unexpected_error(self, mock_import):
         """Test plugin loading with unexpected error."""
         mock_import.side_effect = RuntimeError("Unexpected error")
@@ -242,7 +248,7 @@ class TestPluginLoader:
         plugin_info = PluginInfo(
             app_type="test_plugin",
             plugin_class_path="test.module.FailingPlugin",
-            source_type="registry"
+            source_type="registry",
         )
 
         with pytest.raises(PluginLoadError, match="Unexpected error loading plugin"):

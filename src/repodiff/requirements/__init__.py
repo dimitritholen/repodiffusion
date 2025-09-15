@@ -12,5 +12,5 @@ from .service import RequirementsAnalysisService
 __all__ = [
     "ApplicationTypeAnalyzer",
     "RequirementsAnalysisService",
-    "RequirementsParser"
+    "RequirementsParser",
 ]

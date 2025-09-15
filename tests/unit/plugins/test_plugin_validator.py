@@ -245,7 +245,8 @@ class TestPluginValidator:
         assert len(detection_tests) == 4  # Four test cases
 
         # ValidTestPlugin detects "test" in text, so should find at least one
-        # (none of the test strings currently contain "test", so let's just verify structure)
+        # (none of the test strings currently contain "test", so let's just
+        # verify structure)
         assert all(isinstance(detected, bool) for _, detected in detection_tests)
 
     def test_validate_functionality_quality_gates(self):

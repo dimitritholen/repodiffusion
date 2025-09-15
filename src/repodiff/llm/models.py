@@ -238,7 +238,8 @@ class ExtractedFile(BaseModel):
             # Unix style absolute path or Windows drive letter
             v = v.lstrip("/")
             if len(v) > 1 and v[1] == ":":
-                # Windows absolute path like C:\path\file.py - take everything after drive
+                # Windows absolute path like C:\pathile.py - take
+                # everything after drive
                 if len(v) > WINDOWS_DRIVE_PATH_MIN_LENGTH:
                     v = v[WINDOWS_DRIVE_PATH_MIN_LENGTH:]
                 else:

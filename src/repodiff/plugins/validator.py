@@ -76,7 +76,7 @@ class PluginValidator:
             "metadata_inconsistencies": 0,
         }
 
-    def validate_interface(self, plugin: ApplicationPlugin) -> PluginValidationResult:
+    def validate_interface(self, plugin: ApplicationPlugin) -> PluginValidationResult:  # noqa: PLR0912
         """
         Validate plugin implements ApplicationPlugin interface correctly.
 
@@ -165,7 +165,9 @@ class PluginValidator:
                 )
 
         except Exception as e:
-            logger.exception(f"Interface validation error for plugin {result.plugin_name}")
+            logger.exception(
+                f"Interface validation error for plugin {result.plugin_name}"
+            )
             result.add_error(f"Validation process failed: {e}")
             self._validation_stats["interface_violations"] += 1
             return result
@@ -174,7 +176,7 @@ class PluginValidator:
         finally:
             result.validation_time_ms = (time.time() - start_time) * 1000
 
-    def validate_functionality(
+    def validate_functionality(  # noqa: PLR0912, PLR0915
         self, plugin: ApplicationPlugin
     ) -> PluginValidationResult:
         """
@@ -226,7 +228,7 @@ class PluginValidator:
                     detection_results.append((test_text[:30] + "...", detected))
 
                     if not isinstance(detected, bool):
-                        result.add_error(f"detect_requirements returned non-boolean: {type(detected)}")  # type: ignore[unreachable]
+                        result.add_error(f"detect_req non-bool: {type(detected)}")  # type: ignore[unreachable]
 
                 result.set_detail("requirement_detection_tests", detection_results)
 
@@ -243,13 +245,13 @@ class PluginValidator:
             try:
                 quality_gates = plugin.get_quality_gates()
                 if not isinstance(quality_gates, list):
-                    result.add_error(f"get_quality_gates returned non-list: {type(quality_gates)}")  # type: ignore[unreachable]
+                    result.add_error(f"get_gates non-list: {type(quality_gates)}")  # type: ignore[unreachable]
                 else:
                     # Validate quality gate objects
                     invalid_gates = []
                     for i, gate in enumerate(quality_gates):
                         if not isinstance(gate, QualityGate):
-                            invalid_gates.append(f"Index {i}: not a QualityGate instance")  # type: ignore[unreachable]
+                            invalid_gates.append(f"Index {i}: not a QualityGate")  # type: ignore[unreachable]
 
                     if invalid_gates:
                         result.add_error(f"Invalid quality gates: {invalid_gates}")
@@ -301,7 +303,7 @@ class PluginValidator:
 
                 oracles = plugin.define_oracles(mock_project)
                 if not isinstance(oracles, list):
-                    result.add_error(f"define_oracles returned non-list: {type(oracles)}")  # type: ignore[unreachable]
+                    result.add_error(f"oracles returned non-list: {type(oracles)}")  # type: ignore[unreachable]
                 else:
                     # Validate oracle objects
                     invalid_oracles = []
@@ -333,7 +335,9 @@ class PluginValidator:
                 self._validation_stats["functionality_failures"] += 1
 
         except Exception as e:
-            logger.exception(f"Functionality validation error for plugin {result.plugin_name}")
+            logger.exception(
+                f"Functionality validation error for plugin {result.plugin_name}"
+            )
             result.add_error(f"Functionality validation process failed: {e}")
             self._validation_stats["functionality_failures"] += 1
             return result
@@ -374,7 +378,7 @@ class PluginValidator:
                 plugin_name = plugin.name
                 if plugin_name != expected_app_type:
                     result.add_warning(
-                        f"Plugin name '{plugin_name}' doesn't match expected '{expected_app_type}'"
+                        f"Plugin name '{plugin_name}' != expected '{expected_app_type}'"
                     )
                     self._validation_stats["metadata_inconsistencies"] += 1
 
@@ -419,7 +423,9 @@ class PluginValidator:
                 )
 
         except Exception as e:
-            logger.exception(f"Metadata validation error for plugin {result.plugin_name}")
+            logger.exception(
+                f"Metadata validation error for plugin {result.plugin_name}"
+            )
             result.add_error(f"Metadata validation process failed: {e}")
             return result
         else:

@@ -50,7 +50,7 @@ class TestLLMServiceInterface:
         """Test that abstract methods raise NotImplementedError."""
         # Cannot instantiate abstract class directly
         with pytest.raises(TypeError):
-            LLMService()  # type: ignore
+            LLMService()  # type: ignore[abstract]
 
 
 class TestOllamaLLMServiceInitialization:
@@ -93,9 +93,13 @@ class TestOllamaLLMServiceCodeGeneration:
             total_duration=1500000000,  # 1.5 seconds in nanoseconds
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -104,7 +108,10 @@ class TestOllamaLLMServiceCodeGeneration:
             )
 
             assert isinstance(response, GenerationResponse)
-            assert response.generated_text == "def hello_world():\n    print('Hello, World!')"
+            assert (
+                response.generated_text
+                == "def hello_world():\n    print('Hello, World!')"
+            )
             assert response.model_used == "test-model"
             assert response.prompt_tokens == 10
             assert response.completion_tokens == 25
@@ -134,9 +141,13 @@ class TestOllamaLLMServiceCodeGeneration:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -154,7 +165,9 @@ class TestOllamaLLMServiceCodeGeneration:
             assert "REST API endpoint" in prompt
 
     @pytest.mark.asyncio
-    async def test_generate_code_with_custom_model(self, service: OllamaLLMService) -> None:
+    async def test_generate_code_with_custom_model(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test code generation with custom model override."""
         mock_ollama_response = OllamaResponse(
             model="custom-model",
@@ -163,9 +176,13 @@ class TestOllamaLLMServiceCodeGeneration:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -177,9 +194,13 @@ class TestOllamaLLMServiceCodeGeneration:
     @pytest.mark.asyncio
     async def test_generate_code_ollama_error(self, service: OllamaLLMService) -> None:
         """Test code generation with Ollama connection error."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'generate', side_effect=OllamaConnectionError("Connection failed")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client,
+            "generate",
+            side_effect=OllamaConnectionError("Connection failed"),
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.generate_code("Test prompt")
@@ -188,11 +209,17 @@ class TestOllamaLLMServiceCodeGeneration:
             assert exc_info.value.operation == "generate_code"
 
     @pytest.mark.asyncio
-    async def test_generate_code_model_not_found(self, service: OllamaLLMService) -> None:
+    async def test_generate_code_model_not_found(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test code generation with model not found error."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'generate', side_effect=OllamaModelNotFoundError("missing-model")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client,
+            "generate",
+            side_effect=OllamaModelNotFoundError("missing-model"),
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.generate_code("Test prompt")
@@ -200,11 +227,15 @@ class TestOllamaLLMServiceCodeGeneration:
             assert "Code generation failed" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    async def test_generate_code_unexpected_error(self, service: OllamaLLMService) -> None:
+    async def test_generate_code_unexpected_error(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test code generation with unexpected error."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'generate', side_effect=ValueError("Unexpected error")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client, "generate", side_effect=ValueError("Unexpected error")
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.generate_code("Test prompt")
@@ -216,7 +247,9 @@ class TestOllamaLLMServiceRequirementsAnalysis:
     """Test requirements analysis functionality."""
 
     @pytest.mark.asyncio
-    async def test_analyze_requirements_json_response(self, service: OllamaLLMService) -> None:
+    async def test_analyze_requirements_json_response(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test requirements analysis with structured JSON response."""
         analysis_json = {
             "functional_requirements": ["Feature 1", "Feature 2"],
@@ -232,9 +265,13 @@ class TestOllamaLLMServiceRequirementsAnalysis:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -251,7 +288,9 @@ class TestOllamaLLMServiceRequirementsAnalysis:
             assert "web application" in call_args.prompt
 
     @pytest.mark.asyncio
-    async def test_analyze_requirements_text_response(self, service: OllamaLLMService) -> None:
+    async def test_analyze_requirements_text_response(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test requirements analysis with fallback to text response."""
         mock_ollama_response = OllamaResponse(
             model="test-model",
@@ -260,19 +299,27 @@ class TestOllamaLLMServiceRequirementsAnalysis:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
             result = await service.analyze_requirements("Simple requirements")
 
-            assert result["analysis"] == "This is a text analysis that is not valid JSON"
+            assert (
+                result["analysis"] == "This is a text analysis that is not valid JSON"
+            )
             assert result["structured"] is False
 
     @pytest.mark.asyncio
-    async def test_analyze_requirements_with_context(self, service: OllamaLLMService) -> None:
+    async def test_analyze_requirements_with_context(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test requirements analysis with domain context."""
         context = {"domain": "e-commerce"}
 
@@ -283,9 +330,13 @@ class TestOllamaLLMServiceRequirementsAnalysis:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -297,9 +348,11 @@ class TestOllamaLLMServiceRequirementsAnalysis:
     @pytest.mark.asyncio
     async def test_analyze_requirements_error(self, service: OllamaLLMService) -> None:
         """Test requirements analysis with error."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'generate', side_effect=Exception("Analysis failed")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client, "generate", side_effect=Exception("Analysis failed")
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.analyze_requirements("Test requirements")
@@ -312,23 +365,35 @@ class TestOllamaLLMServiceCodeImprovement:
     """Test code improvement functionality."""
 
     @pytest.mark.asyncio
-    async def test_suggest_improvements_success(self, service: OllamaLLMService) -> None:
+    async def test_suggest_improvements_success(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test successful code improvement suggestions."""
         code = "def buggy_function():\n    return 1/0"
-        errors = ["ZeroDivisionError: division by zero", "Function lacks error handling"]
+        errors = [
+            "ZeroDivisionError: division by zero",
+            "Function lacks error handling",
+        ]
 
         mock_ollama_response = OllamaResponse(
             model="test-model",
             created_at="2023-01-01T00:00:00Z",
-            response="def improved_function():\n    try:\n        return 1/1\n    except ZeroDivisionError:\n        return None",
+            response=(
+                "def improved_function():\n    try:\n        return 1/1\n"
+                "    except ZeroDivisionError:\n        return None"
+            ),
             done=True,
             prompt_eval_count=50,
             eval_count=40,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -349,7 +414,9 @@ class TestOllamaLLMServiceCodeImprovement:
             assert "code reviewer" in call_args.system
 
     @pytest.mark.asyncio
-    async def test_suggest_improvements_with_context(self, service: OllamaLLMService) -> None:
+    async def test_suggest_improvements_with_context(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test code improvements with additional context."""
         code = "print('hello')"
         errors = ["Style issue"]
@@ -362,9 +429,13 @@ class TestOllamaLLMServiceCodeImprovement:
             done=True,
         )
 
-        with patch.object(service.client, 'generate', new_callable=AsyncMock) as mock_generate, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "generate", new_callable=AsyncMock
+        ) as mock_generate, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_generate.return_value = mock_ollama_response
 
@@ -377,9 +448,11 @@ class TestOllamaLLMServiceCodeImprovement:
     @pytest.mark.asyncio
     async def test_suggest_improvements_error(self, service: OllamaLLMService) -> None:
         """Test code improvement with error."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'generate', side_effect=Exception("Improvement failed")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client, "generate", side_effect=Exception("Improvement failed")
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.suggest_improvements("code", ["error"])
@@ -415,10 +488,15 @@ class TestOllamaLLMServiceHealthCheck:
             ),
         ]
 
-        with patch.object(service.client, 'health_check', new_callable=AsyncMock) as mock_health, \
-             patch.object(service.client, 'list_models', new_callable=AsyncMock) as mock_list, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "health_check", new_callable=AsyncMock
+        ) as mock_health, patch.object(
+            service.client, "list_models", new_callable=AsyncMock
+        ) as mock_list, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_health.return_value = mock_health_info
             mock_list.return_value = mock_models
@@ -434,7 +512,9 @@ class TestOllamaLLMServiceHealthCheck:
             assert response.error_message is None
 
     @pytest.mark.asyncio
-    async def test_health_check_unhealthy_connection(self, service: OllamaLLMService) -> None:
+    async def test_health_check_unhealthy_connection(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test unhealthy service due to connection error."""
         mock_health_info = {
             "status": "unhealthy",
@@ -442,9 +522,13 @@ class TestOllamaLLMServiceHealthCheck:
             "error": "Connection refused",
         }
 
-        with patch.object(service.client, 'health_check', new_callable=AsyncMock) as mock_health, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "health_check", new_callable=AsyncMock
+        ) as mock_health, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_health.return_value = mock_health_info
 
@@ -457,14 +541,21 @@ class TestOllamaLLMServiceHealthCheck:
             assert "Connection refused" in response.error_message
 
     @pytest.mark.asyncio
-    async def test_health_check_model_listing_failure(self, service: OllamaLLMService) -> None:
+    async def test_health_check_model_listing_failure(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test health check when model listing fails."""
         mock_health_info = {"status": "healthy", "response_time_ms": 50.0}
 
-        with patch.object(service.client, 'health_check', new_callable=AsyncMock) as mock_health, \
-             patch.object(service.client, 'list_models', side_effect=Exception("Models unavailable")), \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "health_check", new_callable=AsyncMock
+        ) as mock_health, patch.object(
+            service.client, "list_models", side_effect=Exception("Models unavailable")
+        ), patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_health.return_value = mock_health_info
 
@@ -478,9 +569,11 @@ class TestOllamaLLMServiceHealthCheck:
     @pytest.mark.asyncio
     async def test_health_check_exception(self, service: OllamaLLMService) -> None:
         """Test health check with unexpected exception."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'health_check', side_effect=Exception("Unexpected error")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client, "health_check", side_effect=Exception("Unexpected error")
+        ):
 
             response = await service.health_check()
 
@@ -493,7 +586,9 @@ class TestOllamaLLMServiceModelManagement:
     """Test model management functionality."""
 
     @pytest.mark.asyncio
-    async def test_get_available_models_success(self, service: OllamaLLMService) -> None:
+    async def test_get_available_models_success(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test successful retrieval of available models."""
         mock_models = [
             OllamaModel(
@@ -510,9 +605,13 @@ class TestOllamaLLMServiceModelManagement:
             ),
         ]
 
-        with patch.object(service.client, 'list_models', new_callable=AsyncMock) as mock_list, \
-             patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None):
+        with patch.object(
+            service.client, "list_models", new_callable=AsyncMock
+        ) as mock_list, patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(
+            service.client, "__aexit__", return_value=None
+        ):
 
             mock_list.return_value = mock_models
 
@@ -524,9 +623,11 @@ class TestOllamaLLMServiceModelManagement:
     @pytest.mark.asyncio
     async def test_get_available_models_error(self, service: OllamaLLMService) -> None:
         """Test error handling when getting available models."""
-        with patch.object(service.client, '__aenter__', return_value=service.client), \
-             patch.object(service.client, '__aexit__', return_value=None), \
-             patch.object(service.client, 'list_models', side_effect=Exception("Models unavailable")):
+        with patch.object(
+            service.client, "__aenter__", return_value=service.client
+        ), patch.object(service.client, "__aexit__", return_value=None), patch.object(
+            service.client, "list_models", side_effect=Exception("Models unavailable")
+        ):
 
             with pytest.raises(LLMServiceError) as exc_info:
                 await service.get_available_models()
@@ -538,14 +639,18 @@ class TestOllamaLLMServiceModelManagement:
 class TestOllamaLLMServicePromptConstruction:
     """Test prompt construction methods."""
 
-    def test_build_code_generation_prompt_basic(self, service: OllamaLLMService) -> None:
+    def test_build_code_generation_prompt_basic(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test basic code generation prompt construction."""
         prompt = "Generate a function"
         result = service._build_code_generation_prompt(prompt, None)
 
         assert result == "Generate a function"
 
-    def test_build_code_generation_prompt_with_context(self, service: OllamaLLMService) -> None:
+    def test_build_code_generation_prompt_with_context(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test code generation prompt with context."""
         prompt = "Generate a function"
         context = {
@@ -563,7 +668,9 @@ class TestOllamaLLMServicePromptConstruction:
         assert "REST API" in result
         assert "async" in result
 
-    def test_build_requirements_analysis_prompt_basic(self, service: OllamaLLMService) -> None:
+    def test_build_requirements_analysis_prompt_basic(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test basic requirements analysis prompt construction."""
         requirements = "Build a web application"
         result = service._build_requirements_analysis_prompt(requirements, None)
@@ -572,7 +679,9 @@ class TestOllamaLLMServicePromptConstruction:
         assert "JSON format" in result
         assert "structured analysis" in result
 
-    def test_build_requirements_analysis_prompt_with_domain(self, service: OllamaLLMService) -> None:
+    def test_build_requirements_analysis_prompt_with_domain(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test requirements analysis prompt with domain context."""
         requirements = "Build a web application"
         context = {"domain": "healthcare"}
@@ -594,7 +703,9 @@ class TestOllamaLLMServicePromptConstruction:
         assert "No error handling" in result
         assert "Specific fixes" in result
 
-    def test_build_improvement_prompt_with_context(self, service: OllamaLLMService) -> None:
+    def test_build_improvement_prompt_with_context(
+        self, service: OllamaLLMService
+    ) -> None:
         """Test improvement prompt with additional context."""
         code = "print('test')"
         errors = ["Style issue"]

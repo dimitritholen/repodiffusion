@@ -67,7 +67,7 @@ def cli(ctx: click.Context, verbose: bool) -> None:
     help="Output directory for generated project",
 )
 @click.pass_context
-def generate(
+def generate(  # noqa: PLR0912, PLR0915
     ctx: click.Context,
     requirements_file: Path,
     app_type: Optional[str],
@@ -298,7 +298,7 @@ def refine(
     help="Filter by plugin status",
 )
 @click.pass_context
-def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> None:
+def plugins(ctx: click.Context, verbose: bool, status: Optional[str] = None) -> None:  # noqa: PLR0912, PLR0915
     """List available application type plugins."""
     logger = logging.getLogger(__name__)
     global_verbose = ctx.obj.get("verbose", False)

@@ -223,7 +223,7 @@ class TestRequirementsAnalysisService:
         assert webapp_scores[0].confidence >= 0.3
 
     def test_analyze_requirements_parser_exception_handling(self):
-        """Test that parser exceptions are properly converted to RequirementsParsingError."""
+        """Test parser exceptions are converted to RequirementsParsingError."""
         # Mock the parser to raise InvalidRequirementsError
         with patch.object(self.service._parser, "parse") as mock_parse:
 

@@ -100,7 +100,7 @@ class TestGenerateCommand:
     def test_generate_with_existing_file(self):
         """Test generate with valid requirements file."""
         with self.runner.isolated_filesystem():
-            # Create a requirements file that will successfully detect an application type
+            # Create requirements file that will detect an application type
             Path("requirements.md").write_text(
                 "# Web Application Requirements\n"
                 "Build a web application with user registration, login, "

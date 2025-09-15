@@ -5,8 +5,9 @@ Tests the application-aware prompt generation functionality including
 different strategies, operation types, and context handling.
 """
 
-import pytest
 from unittest.mock import Mock
+
+import pytest
 
 from repodiff.core import Requirements
 from repodiff.llm.prompt_engineering import (
@@ -27,8 +28,7 @@ class TestPromptContext:
     def test_prompt_context_initialization(self):
         """Test basic PromptContext initialization."""
         context = PromptContext(
-            operation_type=OperationType.SCAFFOLD_GENERATION,
-            application_type="webapp"
+            operation_type=OperationType.SCAFFOLD_GENERATION, application_type="webapp"
         )
 
         assert context.operation_type == OperationType.SCAFFOLD_GENERATION
@@ -45,7 +45,7 @@ class TestPromptContext:
             text="Build a todo app",
             application_type="webapp",
             features=["user auth", "task management"],
-            constraints=["mobile responsive"]
+            constraints=["mobile responsive"],
         )
 
         context = PromptContext(
@@ -55,7 +55,7 @@ class TestPromptContext:
             existing_code="def broken_function(): pass",
             errors=["TypeError: missing argument", "SyntaxError: invalid syntax"],
             iteration_count=3,
-            custom_context={"complexity": "high"}
+            custom_context={"complexity": "high"},
         )
 
         assert context.operation_type == OperationType.ERROR_FIXING
@@ -73,8 +73,7 @@ class TestEnhancedPrompt:
     def test_enhanced_prompt_basic(self):
         """Test basic EnhancedPrompt creation."""
         prompt = EnhancedPrompt(
-            system_prompt="You are a developer",
-            user_prompt="Write a function"
+            system_prompt="You are a developer", user_prompt="Write a function"
         )
 
         assert prompt.system_prompt == "You are a developer"
@@ -90,7 +89,7 @@ class TestEnhancedPrompt:
             user_prompt="Write a function",
             temperature=0.5,
             max_tokens=2000,
-            format_instruction="json"
+            format_instruction="json",
         )
 
         assert prompt.temperature == 0.5
@@ -114,13 +113,13 @@ class TestWebApplicationPromptStrategy:
         strategy = WebApplicationPromptStrategy()
         requirements = Requirements(
             text="Build a todo app with user authentication",
-            features=["user registration", "task CRUD", "priority levels"]
+            features=["user registration", "task CRUD", "priority levels"],
         )
 
         context = PromptContext(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_scaffold_prompt(context)
@@ -141,7 +140,7 @@ class TestWebApplicationPromptStrategy:
             application_type="webapp",
             existing_code="const App = () => { return <div>Hello</div>; };",
             errors=["Missing key prop", "Unused variable"],
-            iteration_count=2
+            iteration_count=2,
         )
 
         prompt = strategy.generate_refinement_prompt(context)
@@ -158,7 +157,7 @@ class TestWebApplicationPromptStrategy:
             operation_type=OperationType.ERROR_FIXING,
             application_type="webapp",
             existing_code="function broken() { return undefined.property; }",
-            errors=["Cannot read property of undefined"]
+            errors=["Cannot read property of undefined"],
         )
 
         prompt = strategy.generate_error_fixing_prompt(context)
@@ -176,7 +175,7 @@ class TestWebApplicationPromptStrategy:
         context = PromptContext(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="webapp",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_requirements_analysis_prompt(context)
@@ -194,7 +193,7 @@ class TestWebApplicationPromptStrategy:
         context = PromptContext(
             operation_type=OperationType.ARCHITECTURE_DESIGN,
             application_type="webapp",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_architecture_prompt(context)
@@ -221,7 +220,7 @@ class TestCLIApplicationPromptStrategy:
         context = PromptContext(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="cli",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_scaffold_prompt(context)
@@ -239,7 +238,7 @@ class TestCLIApplicationPromptStrategy:
             operation_type=OperationType.CODE_REFINEMENT,
             application_type="cli",
             existing_code="import click\n@click.command()\ndef main(): pass",
-            errors=["Missing help text", "No input validation"]
+            errors=["Missing help text", "No input validation"],
         )
 
         prompt = strategy.generate_refinement_prompt(context)
@@ -265,7 +264,7 @@ class TestLibraryPromptStrategy:
         context = PromptContext(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="library",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_scaffold_prompt(context)
@@ -284,7 +283,7 @@ class TestLibraryPromptStrategy:
         context = PromptContext(
             operation_type=OperationType.REQUIREMENTS_ANALYSIS,
             application_type="library",
-            requirements=requirements
+            requirements=requirements,
         )
 
         prompt = strategy.generate_requirements_analysis_prompt(context)
@@ -328,13 +327,13 @@ class TestPromptEngineer:
         context = PromptContext(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            requirements=Requirements(text="Build a blog platform")
+            requirements=Requirements(text="Build a blog platform"),
         )
 
         prompt = engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            context=context
+            context=context,
         )
 
         assert isinstance(prompt, EnhancedPrompt)
@@ -346,8 +345,7 @@ class TestPromptEngineer:
         engineer = PromptEngineer()
 
         prompt = engineer.generate_prompt(
-            operation_type=OperationType.CODE_REFINEMENT,
-            application_type="cli"
+            operation_type=OperationType.CODE_REFINEMENT, application_type="cli"
         )
 
         assert isinstance(prompt, EnhancedPrompt)
@@ -360,13 +358,13 @@ class TestPromptEngineer:
         context = PromptContext(
             operation_type=OperationType.ERROR_FIXING,
             application_type="library",
-            errors=["Import error", "Type annotation missing"]
+            errors=["Import error", "Type annotation missing"],
         )
 
         prompt = engineer.generate_prompt(
             operation_type=OperationType.ERROR_FIXING,
             application_type="library",
-            context=context
+            context=context,
         )
 
         assert isinstance(prompt, EnhancedPrompt)
@@ -380,7 +378,7 @@ class TestPromptEngineer:
         with pytest.raises(ValueError, match="Unsupported application type 'mobile'"):
             engineer.generate_prompt(
                 operation_type=OperationType.SCAFFOLD_GENERATION,
-                application_type="mobile"
+                application_type="mobile",
             )
 
     def test_unsupported_operation_type(self):
@@ -396,8 +394,8 @@ class TestPromptEngineer:
 
         with pytest.raises(ValueError, match="Unsupported operation type"):
             engineer.generate_prompt(
-                operation_type=invalid_operation,  # type: ignore
-                application_type="webapp"
+                operation_type=invalid_operation,  # type: ignore[arg-type]
+                application_type="webapp",
             )
 
     def test_create_context_helper(self):
@@ -411,7 +409,7 @@ class TestPromptEngineer:
             application_type="webapp",
             requirements=requirements,
             iteration_count=5,
-            custom_context={"test": "data"}
+            custom_context={"test": "data"},
         )
 
         assert context.operation_type == OperationType.SCAFFOLD_GENERATION
@@ -427,13 +425,13 @@ class TestPromptEngineer:
         # Create context with different operation type
         context = PromptContext(
             operation_type=OperationType.ERROR_FIXING,  # Different from what we'll pass
-            application_type="cli"  # Different from what we'll pass
+            application_type="cli",  # Different from what we'll pass
         )
 
         prompt = engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            context=context
+            context=context,
         )
 
         # Should use webapp scaffold prompt, not CLI error fixing
@@ -451,21 +449,21 @@ class TestPromptEngineering:
         # Create realistic requirements
         requirements = Requirements(
             text="Build a task management web application with user authentication, "
-                 "task creation, editing, and deletion. Users should be able to "
-                 "organize tasks by priority and due date.",
+            "task creation, editing, and deletion. Users should be able to "
+            "organize tasks by priority and due date.",
             application_type="webapp",
             features=[
                 "User registration and login",
                 "Task CRUD operations",
                 "Priority levels (high, medium, low)",
                 "Due date tracking",
-                "Task filtering and search"
+                "Task filtering and search",
             ],
             constraints=[
                 "Mobile responsive design",
                 "Fast load times < 2 seconds",
-                "Support modern browsers"
-            ]
+                "Support modern browsers",
+            ],
         )
 
         # Create context
@@ -473,20 +471,20 @@ class TestPromptEngineering:
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
             requirements=requirements,
-            custom_context={"complexity": "medium"}
+            custom_context={"complexity": "medium"},
         )
 
         # Generate prompt
         prompt = engineer.generate_prompt(
             operation_type=OperationType.SCAFFOLD_GENERATION,
             application_type="webapp",
-            context=context
+            context=context,
         )
 
         # Validate prompt structure and content
         assert isinstance(prompt, EnhancedPrompt)
         assert len(prompt.system_prompt) > 100  # Substantial system prompt
-        assert len(prompt.user_prompt) > 100   # Substantial user prompt
+        assert len(prompt.user_prompt) > 100  # Substantial user prompt
 
         # Check for key technologies mentioned
         assert "React with TypeScript" in prompt.system_prompt
@@ -524,7 +522,7 @@ if __name__ == '__main__':
         errors = [
             "SyntaxError: invalid syntax (f-string not supported in Python < 3.6)",
             "Click option validation missing",
-            "No proper error handling for invalid count values"
+            "No proper error handling for invalid count values",
         ]
 
         context = engineer.create_context(
@@ -532,20 +530,22 @@ if __name__ == '__main__':
             application_type="cli",
             existing_code=broken_code,
             errors=errors,
-            custom_context={"python_version": "3.5"}
+            custom_context={"python_version": "3.5"},
         )
 
         prompt = engineer.generate_prompt(
             operation_type=OperationType.ERROR_FIXING,
             application_type="cli",
-            context=context
+            context=context,
         )
 
         # Validate error fixing prompt
         assert "CLI developer debugging" in prompt.system_prompt
         assert "f-string not supported" in prompt.user_prompt
         assert "Click option validation" in prompt.user_prompt
-        assert broken_code.strip() in prompt.user_prompt  # Code might have whitespace differences
+        assert (
+            broken_code.strip() in prompt.user_prompt
+        )  # Code might have whitespace differences
         assert prompt.temperature == 0.1  # Very low temperature for precision
 
 

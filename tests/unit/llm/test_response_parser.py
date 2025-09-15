@@ -3,6 +3,7 @@ Tests for LLM response parsing and application extraction functionality.
 """
 
 import json
+
 import pytest
 
 from repodiff.llm.models import (
@@ -10,7 +11,7 @@ from repodiff.llm.models import (
     FileType,
     GenerationResponse,
 )
-from repodiff.llm.response_parser import ApplicationResponseParser, ResponseParsingError
+from repodiff.llm.response_parser import ApplicationResponseParser
 
 
 @pytest.fixture
@@ -35,7 +36,9 @@ def response_parser():
 class TestApplicationResponseParser:
     """Test cases for ApplicationResponseParser."""
 
-    def test_parse_markdown_code_blocks(self, response_parser, sample_generation_response):
+    def test_parse_markdown_code_blocks(
+        self, response_parser, sample_generation_response
+    ):
         """Test parsing markdown response with code blocks and file paths."""
         markdown_response = """
 # My Web Application
@@ -85,7 +88,9 @@ flask==2.3.0
         assert app_file.file_type == FileType.PYTHON
         assert "Flask" in app_file.content
 
-        html_file = result.extracted_application.get_file_by_path("templates/index.html")
+        html_file = result.extracted_application.get_file_by_path(
+            "templates/index.html"
+        )
         assert html_file is not None
         assert html_file.file_type == FileType.HTML
 
@@ -93,7 +98,9 @@ flask==2.3.0
         assert req_file is not None
         assert "flask" in req_file.content
 
-    def test_parse_structured_json_response(self, response_parser, sample_generation_response):
+    def test_parse_structured_json_response(
+        self, response_parser, sample_generation_response
+    ):
         """Test parsing structured JSON response format."""
         json_data = {
             "metadata": {
@@ -101,26 +108,30 @@ flask==2.3.0
                 "description": "A simple CLI tool",
                 "type": "cli",
                 "version": "1.0.0",
-                "dependencies": {
-                    "pip": ["click", "requests"]
-                }
+                "dependencies": {"pip": ["click", "requests"]},
             },
             "files": [
                 {
                     "path": "main.py",
-                    "content": "import click\n\n@click.command()\ndef hello():\n    click.echo('Hello World!')\n\nif __name__ == '__main__':\n    hello()",
-                    "language": "python"
+                    "content": (
+                        "import click\n\n@click.command()\ndef hello():\n"
+                        "    click.echo('Hello World!')\n\n"
+                        "if __name__ == '__main__':\n    hello()"
+                    ),
+                    "language": "python",
                 },
                 {
                     "path": "requirements.txt",
-                    "content": "click==8.1.0\nrequests==2.31.0"
-                }
-            ]
+                    "content": "click==8.1.0\nrequests==2.31.0",
+                },
+            ],
         }
 
         json_response = f"```json\n{json.dumps(json_data, indent=2)}\n```"
         sample_generation_response.generated_text = json_response
-        result = response_parser.parse_application_response(sample_generation_response, "cli")
+        result = response_parser.parse_application_response(
+            sample_generation_response, "cli"
+        )
 
         assert result.parsing_success
         assert result.extracted_application is not None
@@ -133,7 +144,9 @@ flask==2.3.0
         assert main_file is not None
         assert "click" in main_file.dependencies
 
-    def test_parse_code_blocks_without_paths(self, response_parser, sample_generation_response):
+    def test_parse_code_blocks_without_paths(
+        self, response_parser, sample_generation_response
+    ):
         """Test parsing code blocks without explicit file paths."""
         response_text = """
 Here's your application:
@@ -211,13 +224,20 @@ import { useState } from 'react';
 
         # Test content-based detection
         html_content = "<!DOCTYPE html><html><body></body></html>"
-        assert response_parser._detect_file_type("unknown", html_content) == FileType.HTML
+        assert (
+            response_parser._detect_file_type("unknown", html_content) == FileType.HTML
+        )
 
         python_content = "def main():\n    import os\n    pass"
-        assert response_parser._detect_file_type("unknown", python_content) == FileType.PYTHON
+        assert (
+            response_parser._detect_file_type("unknown", python_content)
+            == FileType.PYTHON
+        )
 
         json_content = '{"name": "test", "version": "1.0.0"}'
-        assert response_parser._detect_file_type("unknown", json_content) == FileType.JSON
+        assert (
+            response_parser._detect_file_type("unknown", json_content) == FileType.JSON
+        )
 
     def test_entry_point_detection(self, response_parser):
         """Test detection of application entry points."""
@@ -281,10 +301,18 @@ import { useState } from 'react';
 
         # Valid structure with multiple files (no main)
         multi_files = [
-            ExtractedFile(path="utils.py", content="def helper(): pass", file_type=FileType.PYTHON),
-            ExtractedFile(path="models.py", content="class Model: pass", file_type=FileType.PYTHON),
-            ExtractedFile(path="views.py", content="def view(): pass", file_type=FileType.PYTHON),
-            ExtractedFile(path="config.py", content="DEBUG = True", file_type=FileType.PYTHON),
+            ExtractedFile(
+                path="utils.py", content="def helper(): pass", file_type=FileType.PYTHON
+            ),
+            ExtractedFile(
+                path="models.py", content="class Model: pass", file_type=FileType.PYTHON
+            ),
+            ExtractedFile(
+                path="views.py", content="def view(): pass", file_type=FileType.PYTHON
+            ),
+            ExtractedFile(
+                path="config.py", content="DEBUG = True", file_type=FileType.PYTHON
+            ),
         ]
         assert response_parser._validate_application_structure(multi_files)
 
@@ -293,11 +321,15 @@ import { useState } from 'react';
 
         # Invalid: single non-main file
         single_file = [
-            ExtractedFile(path="utils.py", content="def helper(): pass", file_type=FileType.PYTHON)
+            ExtractedFile(
+                path="utils.py", content="def helper(): pass", file_type=FileType.PYTHON
+            )
         ]
         assert not response_parser._validate_application_structure(single_file)
 
-    def test_parsing_fallback_strategies(self, response_parser, sample_generation_response):
+    def test_parsing_fallback_strategies(
+        self, response_parser, sample_generation_response
+    ):
         """Test that parser tries multiple strategies and falls back gracefully."""
         # Response that should fail JSON parsing but succeed with markdown parsing
         response_text = """
@@ -314,7 +346,10 @@ print("Hello World!")
         assert result.parsing_success
         assert result.extracted_application is not None
         assert len(result.parsing_errors) > 0  # Should have some failed strategy errors
-        assert "code blocks only parsing used" in result.extracted_application.parsing_warnings[0]
+        assert (
+            "code blocks only parsing used"
+            in result.extracted_application.parsing_warnings[0]
+        )
 
     def test_empty_response_handling(self, response_parser, sample_generation_response):
         """Test handling of empty or invalid responses."""
@@ -449,7 +484,7 @@ class TestApplicationMetadataExtraction:
                 path="package.json",
                 content=package_json_content,
                 file_type=FileType.JSON,
-                dependencies=["express", "lodash", "jest"]
+                dependencies=["express", "lodash", "jest"],
             )
         ]
 
@@ -472,13 +507,13 @@ class TestApplicationMetadataExtraction:
                 "command": "pip install -r requirements.txt",
                 "description": "Install Python dependencies",
                 "working_directory": ".",
-                "optional": False
+                "optional": False,
             },
             {
                 "step": 2,
                 "command": "python manage.py migrate",
-                "description": "Run database migrations"
-            }
+                "description": "Run database migrations",
+            },
         ]
         instructions = response_parser._parse_build_instructions(dict_instructions)
 

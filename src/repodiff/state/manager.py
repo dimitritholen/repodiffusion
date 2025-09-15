@@ -76,9 +76,7 @@ class StateManager:
                     tmp_path.unlink(missing_ok=True)
             except OSError:
                 pass
-            raise StatePersistenceError(
-                ""
-            ) from e
+            raise StatePersistenceError("") from e
 
     def save_project_state(self, state: ProjectState) -> None:
         """

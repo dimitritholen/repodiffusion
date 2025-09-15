@@ -58,7 +58,8 @@ class RequirementsAnalysisService:
         except Exception as e:
             if isinstance(e, (RequirementsParsingError, ApplicationTypeDetectionError)):
                 raise
-            # Convert InvalidRequirementsError to RequirementsParsingError for consistency
+            # Convert InvalidRequirementsError to RequirementsParsingError
+            # for consistency
             if isinstance(e, InvalidRequirementsError):
                 raise RequirementsParsingError(str(e)) from e
             raise RequirementsParsingError("") from e

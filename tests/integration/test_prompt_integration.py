@@ -319,7 +319,8 @@ export default TodoList;
         """Test requirements analysis with different application contexts."""
         # Test same requirements analyzed for different application types
         base_requirements = Requirements(
-            text="Create a system to track and manage inventory for a small retail business. "
+            text="Create a system to track and manage inventory for a small retail "
+            "business. "
             "Need to handle products, suppliers, stock levels, and sales tracking."
         )
 

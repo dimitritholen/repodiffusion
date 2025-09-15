@@ -5,15 +5,17 @@ Tests the PluginDiscovery class and PluginInfo dataclass,
 covering registry-based, directory-based, and package-based discovery.
 """
 
-import importlib
 import tempfile
-import pytest
 from pathlib import Path
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
+
+import pytest
 
 from repodiff.plugins.discovery import PluginDiscovery, PluginInfo
 from repodiff.plugins.exceptions import PluginDiscoveryError
-from repodiff.registry.registry import ApplicationTypeRegistry, ApplicationTypeInfo, ApplicationStatus
+from repodiff.registry.registry import (
+    ApplicationTypeRegistry,
+)
 
 
 class TestPluginInfo:
@@ -24,7 +26,7 @@ class TestPluginInfo:
         info = PluginInfo(
             app_type="webapp",
             plugin_class_path="repodiff.plugins.webapp.WebAppPlugin",
-            source_type="registry"
+            source_type="registry",
         )
 
         assert info.app_type == "webapp"
@@ -43,7 +45,7 @@ class TestPluginInfo:
             source_type="directory",
             file_path=file_path,
             module_name="my.package",
-            discovered_from="/path/to"
+            discovered_from="/path/to",
         )
 
         assert info.app_type == "cli"
@@ -57,19 +59,13 @@ class TestPluginInfo:
         """Test that empty app_type raises ValueError."""
         with pytest.raises(ValueError, match="app_type cannot be empty"):
             PluginInfo(
-                app_type="",
-                plugin_class_path="test.Plugin",
-                source_type="registry"
+                app_type="", plugin_class_path="test.Plugin", source_type="registry"
             )
 
     def test_plugin_info_empty_class_path_raises_error(self):
         """Test that empty plugin_class_path raises ValueError."""
         with pytest.raises(ValueError, match="plugin_class_path cannot be empty"):
-            PluginInfo(
-                app_type="webapp",
-                plugin_class_path="",
-                source_type="registry"
-            )
+            PluginInfo(app_type="webapp", plugin_class_path="", source_type="registry")
 
     def test_plugin_info_invalid_source_type_raises_error(self):
         """Test that invalid source_type raises ValueError."""
@@ -77,7 +73,7 @@ class TestPluginInfo:
             PluginInfo(
                 app_type="webapp",
                 plugin_class_path="test.Plugin",
-                source_type="invalid"
+                source_type="invalid",
             )
 
 
@@ -182,7 +178,9 @@ class TestPluginDiscovery:
         mock_registry = Mock(spec=ApplicationTypeRegistry)
         mock_registry.list_all.side_effect = Exception("Registry access failed")
 
-        with pytest.raises(PluginDiscoveryError, match="Failed to discover plugins from registry"):
+        with pytest.raises(
+            PluginDiscoveryError, match="Failed to discover plugins from registry"
+        ):
             self.discovery.discover_from_registry(mock_registry)
 
     def test_discover_from_directories_nonexistent_directory(self):
@@ -210,7 +208,7 @@ class TestPluginDiscovery:
         # Should return empty list, not fail
         assert len(plugins) == 0
 
-    @patch('importlib.import_module')
+    @patch("importlib.import_module")
     def test_discover_from_packages_success(self, mock_import):
         """Test successful package discovery."""
         # Mock package with __path__ attribute
@@ -219,7 +217,7 @@ class TestPluginDiscovery:
         mock_import.return_value = mock_package
 
         # Mock the directory scanning to return no plugins
-        with patch.object(self.discovery, '_scan_directory', return_value=[]):
+        with patch.object(self.discovery, "_scan_directory", return_value=[]):
             plugins = self.discovery.discover_from_packages(["fake_package"])
 
         assert len(plugins) == 0  # No plugins in mocked directory

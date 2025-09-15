@@ -135,7 +135,7 @@ class TestApplicationTypeRegistry:
     def test_get_nonexistent_application_type_raises_error(self):
         """Test that getting non-existent type raises ApplicationTypeNotFoundError."""
         with pytest.raises(
-            ApplicationTypeNotFoundError, match="nonexistent.*not found"
+            ApplicationTypeNotFoundError, match=r"nonexistent.*not found"
         ):
             self.registry.get("nonexistent")
 
@@ -197,7 +197,7 @@ class TestApplicationTypeRegistry:
     def test_unregister_nonexistent_type_raises_error(self):
         """Test that unregistering non-existent type raises error."""
         with pytest.raises(
-            ApplicationTypeNotFoundError, match="nonexistent.*not found"
+            ApplicationTypeNotFoundError, match=r"nonexistent.*not found"
         ):
             self.registry.unregister("nonexistent")
 

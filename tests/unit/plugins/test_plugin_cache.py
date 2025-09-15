@@ -6,12 +6,9 @@ including LRU eviction, statistics, and error handling.
 """
 
 import time
-import pytest
-from unittest.mock import Mock
 
 from repodiff.core import ApplicationPlugin
 from repodiff.plugins.cache import PluginCache
-from repodiff.plugins.exceptions import PluginCacheError
 
 
 class MockPlugin(ApplicationPlugin):

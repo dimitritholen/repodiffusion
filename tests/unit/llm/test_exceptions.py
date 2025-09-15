@@ -5,7 +5,6 @@ Tests exception creation, inheritance, context handling,
 and string representations.
 """
 
-
 from repodiff.llm.exceptions import (
     LLMException,
     LLMServiceError,

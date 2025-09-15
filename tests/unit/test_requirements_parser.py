@@ -117,9 +117,10 @@ class TestRequirementsParser:
     def test_enhanced_nlp_extracts_implied_features(self):
         """Test that enhanced NLP extracts implied features from descriptive text."""
         prd_text = """
-        Create a modern e-commerce platform. The system should allow customers to browse products,
-        add items to their cart, and process payments securely. Users can create accounts and
-        track their order history. The platform will support multiple payment methods and provide
+        Create a modern e-commerce platform. The system should allow customers to
+        browse products, add items to their cart, and process payments securely.
+        Users can create accounts and track their order history. The platform will
+        support multiple payment methods and provide
         real-time inventory management.
         """
 
@@ -134,7 +135,10 @@ class TestRequirementsParser:
         assert "browse" in features_text or "allow" in features_text
 
         # Check for extracted functionality keywords
-        has_commerce_features = any(word in features_text for word in ['browse', 'cart', 'payment', 'account', 'process'])
+        has_commerce_features = any(
+            word in features_text
+            for word in ["browse", "cart", "payment", "account", "process"]
+        )
         assert has_commerce_features
 
     def test_enhanced_nlp_extracts_performance_constraints(self):
@@ -149,7 +153,9 @@ class TestRequirementsParser:
 
         # Should extract performance-related constraints
         constraints_text = " ".join(result.constraints).lower()
-        assert "200 milliseconds" in constraints_text or "performance" in constraints_text
+        assert (
+            "200 milliseconds" in constraints_text or "performance" in constraints_text
+        )
         assert "10,000" in constraints_text or "concurrent" in constraints_text
         assert "fast" in constraints_text or "quickly" in constraints_text
 
@@ -170,10 +176,16 @@ class TestRequirementsParser:
         has_mobile = "mobile" in constraints_text or "application" in constraints_text
 
         # Check for platform compatibility terms
-        has_platform_terms = any(word in constraints_text for word in ['platform', 'compatible', 'cross-platform', 'works', 'support'])
+        has_platform_terms = any(
+            word in constraints_text
+            for word in ["platform", "compatible", "cross-platform", "works", "support"]
+        )
 
         # Check for desktop platforms
-        has_desktop = any(word in constraints_text for word in ['windows', 'macos', 'linux', 'desktop'])
+        has_desktop = any(
+            word in constraints_text
+            for word in ["windows", "macos", "linux", "desktop"]
+        )
 
         assert has_mobile or has_platform_terms or has_desktop
 
@@ -181,8 +193,8 @@ class TestRequirementsParser:
         """Test that enhanced NLP extracts security constraints."""
         prd_text = """
         Create a secure banking application with encrypted data transmission.
-        The system must authenticate users through multi-factor authentication.
-        All sensitive data should be encrypted at rest and implement proper authorization.
+        The system must authenticate users through multi-factor auth.
+        All sensitive data should be encrypted at rest and implement proper auth.
         """
 
         result = self.parser.parse(prd_text)
@@ -190,8 +202,12 @@ class TestRequirementsParser:
         # Should extract security-related constraints
         constraints_text = " ".join(result.constraints).lower()
         assert "secure" in constraints_text or "encrypted" in constraints_text
-        assert "authentication" in constraints_text or "authorization" in constraints_text
-        assert "multi-factor" in constraints_text or "sensitive data" in constraints_text
+        assert (
+            "authentication" in constraints_text or "authorization" in constraints_text
+        )
+        assert (
+            "multi-factor" in constraints_text or "sensitive data" in constraints_text
+        )
 
     def test_semantic_classification_separates_features_from_constraints(self):
         """Test that semantic analysis properly classifies features vs constraints."""
@@ -282,7 +298,9 @@ class TestRequirementsParser:
 
         # Check that we don't have excessive duplication (reasonable threshold)
         total_items = len(result.features) + len(result.constraints)
-        assert total_items <= 7  # Allow some variation in parsing but prevent extreme duplication
+        assert (
+            total_items <= 7
+        )  # Allow some variation in parsing but prevent extreme duplication
 
     def test_empty_and_short_items_filtered_out(self):
         """Test that empty and very short items are filtered out."""
@@ -302,3 +320,171 @@ class TestRequirementsParser:
 
         assert len(meaningful_items) >= 1
         assert "comprehensive user management" in " ".join(meaningful_items).lower()
+
+    def test_extract_functionality_from_sentence_edge_cases(self):
+        """Test edge cases in functionality extraction from sentences."""
+        # Test with verb at beginning
+        result = self.parser._extract_functionality_from_sentence(
+            "create user profiles", "create"
+        )
+        assert result == "Create user profiles"
+
+        # Test with verb not found
+        result = self.parser._extract_functionality_from_sentence(
+            "build something", "generate"
+        )
+        assert result == ""
+
+        # Test with text too short after verb
+        result = self.parser._extract_functionality_from_sentence("create x", "create")
+        assert result == ""
+
+        # Test with text too long after verb
+        long_text = "create " + "very " * 50 + "long functionality description"
+        result = self.parser._extract_functionality_from_sentence(long_text, "create")
+        assert result == ""
+
+        # Test with stop words removal
+        result = self.parser._extract_functionality_from_sentence(
+            "create a new user account", "create"
+        )
+        assert result == "Create new user account"
+
+    def test_extract_feature_from_indicator_edge_cases(self):
+        """Test edge cases in feature extraction from indicators."""
+        # Test normal case
+        result = self.parser._extract_feature_from_indicator(
+            "provide ability to manage users", "ability to"
+        )
+        assert result == "Ability to manage users"
+
+        # Test with indicator not found
+        result = self.parser._extract_feature_from_indicator(
+            "some text", "capability to"
+        )
+        assert result == ""
+
+        # Test with text too short after indicator
+        result = self.parser._extract_feature_from_indicator(
+            "ability to do", "ability to"
+        )
+        assert result == ""
+
+        # Test with text too long after indicator
+        long_text = "ability to " + "perform " * 50 + "some action"
+        result = self.parser._extract_feature_from_indicator(long_text, "ability to")
+        assert result == ""
+
+    def test_split_into_sentences_edge_cases(self):
+        """Test edge cases in sentence splitting."""
+        # Test with list items (should be skipped)
+        text = "- List item\n1. Numbered item\nRegular sentence."
+        sentences = self.parser._split_into_sentences(text)
+        assert "Regular sentence" in sentences
+        assert not any("List item" in s for s in sentences)
+        assert not any("Numbered item" in s for s in sentences)
+
+        # Test with very short sentences (should be filtered)
+        text = "Short. A. Very long sentence that should be included."
+        sentences = self.parser._split_into_sentences(text)
+        meaningful_sentences = [s for s in sentences if len(s) > 10]
+        assert len(meaningful_sentences) >= 1
+        assert "Very long sentence that should be included" in sentences
+
+        # Test with empty text
+        sentences = self.parser._split_into_sentences("")
+        assert sentences == []
+
+    def test_has_explicit_lists_edge_cases(self):
+        """Test edge cases in explicit list detection."""
+        # Test with exactly minimum list items
+        text = "- Item 1\n- Item 2"
+        assert self.parser._has_explicit_lists(text)
+
+        # Test with one less than minimum
+        text = "- Single item"
+        assert not self.parser._has_explicit_lists(text)
+
+        # Test with mixed bullet and numbered lists
+        text = "- Item 1\n1. Item 2\n2. Item 3"
+        assert self.parser._has_explicit_lists(text)
+
+        # Test with no lists
+        text = "Just regular text without any lists"
+        assert not self.parser._has_explicit_lists(text)
+
+    def test_is_likely_constraint_edge_cases(self):
+        """Test edge cases in constraint classification."""
+        # Test with constraint indicators
+        assert self.parser._is_likely_constraint("Must be fast")
+        assert self.parser._is_likely_constraint("Should work")
+        assert self.parser._is_likely_constraint("Cannot exceed limits")
+        assert self.parser._is_likely_constraint("Maximum 100 users")
+
+        # Test without constraint indicators
+        assert not self.parser._is_likely_constraint("Create user interface")
+        assert not self.parser._is_likely_constraint("Build application")
+
+        # Test case insensitive
+        assert self.parser._is_likely_constraint("MUST BE SECURE")
+
+    def test_is_likely_feature_edge_cases(self):
+        """Test edge cases in feature classification."""
+        # Test with action verbs but no constraint indicators
+        assert self.parser._is_likely_feature("Create user profiles")
+        assert self.parser._is_likely_feature("Build dashboard")
+
+        # Test with action verbs AND constraint indicators (should be False)
+        assert not self.parser._is_likely_feature("Must create user profiles")
+        assert not self.parser._is_likely_feature("Should build dashboard")
+
+        # Test without action verbs
+        assert not self.parser._is_likely_feature("User interface design")
+
+    def test_normalize_text_edge_cases(self):
+        """Test edge cases in text normalization."""
+        # Test different line ending combinations
+        text = "Line 1\r\nLine 2\rLine 3\nLine 4"
+        normalized = self.parser._normalize_text(text)
+        assert "\r" not in normalized
+        assert normalized.count("\n") == 3
+
+        # Test multiple spaces and tabs
+        text = "Word1    \t  Word2\t\tWord3     Word4"
+        normalized = self.parser._normalize_text(text)
+        lines = normalized.split("\n")
+        assert lines[0] == "Word1 Word2 Word3 Word4"
+
+        # Test empty lines preservation
+        text = "Line 1\n\n\nLine 2"
+        normalized = self.parser._normalize_text(text)
+        assert normalized == "Line 1\n\n\nLine 2"
+
+    def test_extract_features_section_detection(self):
+        """Test section header detection in feature extraction."""
+        prd_text = """
+        Project Description
+
+        Features:
+        - User authentication
+        - Data management
+
+        Requirements:
+        - Must be secure
+        - Should be fast
+
+        Other Section:
+        - This should not be a feature
+        """
+
+        result = self.parser.parse(prd_text)
+
+        # Features from Features section should be extracted
+        features_text = " ".join(result.features).lower()
+        assert (
+            "user authentication" in features_text or "authentication" in features_text
+        )
+
+        # Items from other sections might be classified differently
+        all_text = " ".join(result.features + result.constraints).lower()
+        assert "secure" in all_text or "fast" in all_text

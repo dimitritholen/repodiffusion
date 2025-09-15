@@ -86,7 +86,7 @@ class ApplicationPromptStrategy(ABC):
         """Generate prompt for architecture design (default implementation)."""
         app_type = self.application_type
         system_prompt = (
-            f"You are an expert software architect specializing in {app_type} applications.\n\n"
+            f"You are an expert software architect specializing in {app_type} apps.\n\n"
             "Analyze the requirements and design a clean, maintainable architecture "
             "following these principles:\n"
             "- Single Responsibility Principle\n"
@@ -101,7 +101,7 @@ class ApplicationPromptStrategy(ABC):
         user_prompt = f"""Design an architecture for this {app_type} application:
 
 Requirements:
-{context.requirements.text if context.requirements else "No specific requirements provided"}
+{context.requirements.text if context.requirements else "No requirements provided"}
 
 Please provide:
 1. High-level architecture overview
@@ -129,7 +129,7 @@ class WebApplicationPromptStrategy(ApplicationPromptStrategy):
         return "webapp"
 
     def generate_scaffold_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert full-stack web developer specializing in modern web applications.
+        system_prompt = """You are an expert developer specializing in modern webapps.
 
 Create clean, production-ready code using these technologies:
 - Frontend: React with TypeScript, functional components, hooks
@@ -153,9 +153,9 @@ Follow these principles:
                 f"- {feature}" for feature in context.requirements.features
             )
 
-        user_prompt = f"""Generate a complete web application scaffold with the following requirements:
+        user_prompt = f"""Generate a webapp scaffold with the following requirements:
 
-{context.requirements.text if context.requirements else 'Create a modern web application'}
+{context.requirements.text if context.requirements else 'Create a modern webapp'}
 {features_text}
 
 Provide a complete project structure including:
@@ -179,7 +179,7 @@ Structure the response as a complete project with clear file organization."""
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert web developer performing code review and improvement.
+        system_prompt = """You are an expert web developer performing code reviews.
 
 Focus on these web application quality aspects:
 - React component optimization and reusability
@@ -194,7 +194,7 @@ Focus on these web application quality aspects:
 
         iteration_context = ""
         if context.iteration_count > 0:
-            iteration_context = f"\nThis is iteration #{context.iteration_count} of refinement. Focus on incremental improvements."
+            iteration_context = f"\nIter #{context.iteration_count} update. Fix issues."
 
         user_prompt = f"""Improve this web application code:
 
@@ -204,7 +204,7 @@ Current Code:
 ```
 
 Issues to address:
-{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'General code quality improvement'}
+{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'Fixes'}
 {iteration_context}
 
 Provide specific improvements for:
@@ -222,7 +222,7 @@ Return only the improved code with clear explanations for changes made."""
         )
 
     def generate_error_fixing_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert web developer debugging and fixing application issues.
+        system_prompt = """You are an expert developer debugging and fixing apps.
 
 Common web application error categories:
 - Frontend: Component lifecycle, state management, API integration
@@ -326,7 +326,7 @@ Follow CLI best practices:
         user_prompt = f"""Create a complete CLI application scaffold:
 
 Requirements:
-{context.requirements.text if context.requirements else 'Create a professional CLI tool'}
+{context.requirements.text if context.requirements else 'Create a CLI tool'}
 
 Generate:
 1. Main CLI entry point with command groups
@@ -348,7 +348,7 @@ Structure as a complete Python package with proper CLI patterns."""
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert CLI developer improving command-line applications.
+        system_prompt = """You are an expert CLI developer improving CLI apps.
 
 Focus on CLI-specific quality aspects:
 - Command interface consistency
@@ -368,7 +368,7 @@ Current Code:
 ```
 
 Issues to address:
-{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'General CLI quality improvement'}
+{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'Fixes'}
 
 Provide improvements for:
 1. Command structure and usability
@@ -385,7 +385,7 @@ Return improved code with explanations for changes."""
         )
 
     def generate_error_fixing_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert CLI developer debugging command-line applications.
+        system_prompt = """You are an expert CLI developer debugging CLI apps.
 
 Common CLI error patterns:
 - Argument parsing issues
@@ -464,7 +464,7 @@ class LibraryPromptStrategy(ApplicationPromptStrategy):
         return "library"
 
     def generate_scaffold_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert library developer creating reusable packages.
+        system_prompt = """You are an expert library developer creating packages.
 
 Create professional libraries with:
 - Clean, documented public APIs
@@ -509,7 +509,7 @@ Structure as a publishable Python package with professional standards."""
         )
 
     def generate_refinement_prompt(self, context: PromptContext) -> EnhancedPrompt:
-        system_prompt = """You are an expert library developer improving package quality.
+        system_prompt = """You are an expert library developer improving packages.
 
 Focus on library-specific aspects:
 - API design and consistency
@@ -529,7 +529,7 @@ Current Code:
 ```
 
 Issues to address:
-{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'General library quality improvement'}
+{chr(10).join(f'- {error}' for error in context.errors) if context.errors else 'Fixes'}
 
 Provide improvements for:
 1. API design and usability
@@ -673,7 +673,6 @@ class PromptEngineer:
             ValueError: If application type is not supported
         """
         if application_type not in self._strategies:
-            available = ", ".join(self.get_available_applications())
             raise ValueError("")
 
         strategy = self._strategies[application_type]
@@ -708,19 +707,22 @@ class PromptEngineer:
         self,
         operation_type: OperationType,
         application_type: str,
-        requirements: Optional[Requirements] = None,
-        existing_code: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        iteration_count: int = 0,
-        custom_context: Optional[Dict[str, Any]] = None,
+        **kwargs,
     ) -> PromptContext:
-        """Create a prompt context with the provided parameters."""
+        """Create a prompt context with the provided parameters.
+
+        Args:
+            operation_type: Type of operation to perform
+            application_type: Type of application being processed
+            **kwargs: Optional parameters (requirements, existing_code, errors,
+                     iteration_count, custom_context)
+        """
         return PromptContext(
             operation_type=operation_type,
             application_type=application_type,
-            requirements=requirements,
-            existing_code=existing_code,
-            errors=errors or [],
-            iteration_count=iteration_count,
-            custom_context=custom_context or {},
+            requirements=kwargs.get("requirements"),
+            existing_code=kwargs.get("existing_code"),
+            errors=kwargs.get("errors", []),
+            iteration_count=kwargs.get("iteration_count", 0),
+            custom_context=kwargs.get("custom_context", {}),
         )

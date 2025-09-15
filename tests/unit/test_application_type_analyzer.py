@@ -2,7 +2,6 @@
 Tests for application type analyzer.
 """
 
-
 from repodiff.core import Requirements
 from repodiff.requirements.analyzer import ApplicationTypeAnalyzer, ApplicationTypeScore
 
@@ -18,9 +17,14 @@ class TestApplicationTypeAnalyzer:
         """Test analyzing web application requirements."""
         requirements = Requirements(
             text="Build a web application with React frontend and REST API backend. "
-                 "Include user authentication and database integration.",
-            features=["React frontend", "REST API", "user authentication", "database integration"],
-            constraints=[]
+            "Include user authentication and database integration.",
+            features=[
+                "React frontend",
+                "REST API",
+                "user authentication",
+                "database integration",
+            ],
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -36,10 +40,10 @@ class TestApplicationTypeAnalyzer:
         """Test analyzing CLI application requirements."""
         requirements = Requirements(
             text="Create a command-line tool for file processing. "
-                 "The CLI should accept arguments and flags for configuration. "
-                 "Must work in terminal and console environments.",
+            "The CLI should accept arguments and flags for configuration. "
+            "Must work in terminal and console environments.",
             features=["file processing", "arguments and flags", "configuration"],
-            constraints=["Must work in terminal"]
+            constraints=["Must work in terminal"],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -48,17 +52,25 @@ class TestApplicationTypeAnalyzer:
         assert len(scores) > 0
         assert scores[0].app_type == "cli"
         assert scores[0].confidence > 0.5
-        assert "command" in scores[0].matched_keywords or "cli" in scores[0].matched_keywords
+        assert (
+            "command" in scores[0].matched_keywords
+            or "cli" in scores[0].matched_keywords
+        )
         assert "terminal" in scores[0].matched_keywords
 
     def test_analyze_library_requirements(self):
         """Test analyzing library/package requirements."""
         requirements = Requirements(
             text="Develop a Python library for data processing. "
-                 "The package should provide reusable modules with a clean API. "
-                 "Include SDK documentation for easy integration.",
-            features=["data processing", "reusable modules", "clean API", "SDK documentation"],
-            constraints=[]
+            "The package should provide reusable modules with a clean API. "
+            "Include SDK documentation for easy integration.",
+            features=[
+                "data processing",
+                "reusable modules",
+                "clean API",
+                "SDK documentation",
+            ],
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -67,16 +79,24 @@ class TestApplicationTypeAnalyzer:
         assert len(scores) > 0
         assert scores[0].app_type == "library"
         assert scores[0].confidence > 0.5
-        assert "library" in scores[0].matched_keywords or "package" in scores[0].matched_keywords
+        assert (
+            "library" in scores[0].matched_keywords
+            or "package" in scores[0].matched_keywords
+        )
 
     def test_analyze_game_requirements(self):
         """Test analyzing game application requirements."""
         requirements = Requirements(
             text="Create a 2D game with player controls and graphics rendering. "
-                 "Include gameplay mechanics, score tracking, and level progression. "
-                 "The game should handle player input and animation.",
-            features=["2D graphics", "player controls", "score tracking", "level progression"],
-            constraints=[]
+            "Include gameplay mechanics, score tracking, and level progression. "
+            "The game should handle player input and animation.",
+            features=[
+                "2D graphics",
+                "player controls",
+                "score tracking",
+                "level progression",
+            ],
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -86,14 +106,17 @@ class TestApplicationTypeAnalyzer:
         assert scores[0].app_type == "game"
         assert scores[0].confidence > 0.5
         assert "game" in scores[0].matched_keywords
-        assert "player" in scores[0].matched_keywords or "graphics" in scores[0].matched_keywords
+        assert (
+            "player" in scores[0].matched_keywords
+            or "graphics" in scores[0].matched_keywords
+        )
 
     def test_analyze_ambiguous_requirements_returns_multiple_scores(self):
         """Test analyzing ambiguous requirements returns multiple possibilities."""
         requirements = Requirements(
-            text="Build a tool for data processing with both command-line and web interfaces.",
+            text="Build a tool for data processing with CLI and web interfaces.",
             features=["data processing", "command-line interface", "web interface"],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -109,7 +132,7 @@ class TestApplicationTypeAnalyzer:
         requirements = Requirements(
             text="This is a very generic description without specific keywords.",
             features=["generic functionality"],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -120,11 +143,7 @@ class TestApplicationTypeAnalyzer:
 
     def test_analyze_empty_requirements(self):
         """Test analyzing empty requirements."""
-        requirements = Requirements(
-            text="",
-            features=[],
-            constraints=[]
-        )
+        requirements = Requirements(text="", features=[], constraints=[])
 
         scores = self.analyzer.analyze(requirements)
 
@@ -137,7 +156,7 @@ class TestApplicationTypeAnalyzer:
             app_type="webapp",
             confidence=0.75,
             matched_keywords=["web", "api", "frontend"],
-            reasoning="Matched 3 keywords: web, api, frontend"
+            reasoning="Matched 3 keywords: web, api, frontend",
         )
 
         assert score.app_type == "webapp"
@@ -148,9 +167,9 @@ class TestApplicationTypeAnalyzer:
     def test_confidence_scoring_is_normalized(self):
         """Test that confidence scores are properly normalized to 0-1 range."""
         requirements = Requirements(
-            text="web frontend backend api rest database authentication responsive browser server",
+            text="web frontend backend api rest database auth responsive browser",
             features=[],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -163,7 +182,7 @@ class TestApplicationTypeAnalyzer:
         requirements = Requirements(
             text="Build a web game with command-line tools and library components",
             features=[],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
@@ -179,14 +198,16 @@ class TestApplicationTypeAnalyzer:
         requirements = Requirements(
             text="Build something with database and authentication features",
             features=["database", "authentication"],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)
 
         # Find a score with moderate confidence (around 0.4)
         moderate_scores = [s for s in scores if 0.35 <= s.confidence <= 0.45]
-        assert len(moderate_scores) > 0, "Should have at least one moderate confidence score"
+        assert (
+            len(moderate_scores) > 0
+        ), "Should have at least one moderate confidence score"
 
     def test_analyze_weak_confidence_match(self):
         """Test requirements that result in weak confidence (0.2)."""
@@ -194,7 +215,7 @@ class TestApplicationTypeAnalyzer:
         requirements = Requirements(
             text="Create a simple application with configuration support",
             features=["basic functionality"],
-            constraints=[]
+            constraints=[],
         )
 
         scores = self.analyzer.analyze(requirements)

@@ -127,7 +127,7 @@ class RequirementsParser:
 
         # Apply semantic analysis to improve classification
         features, constraints = self._apply_semantic_analysis(
-            features, constraints, prd_text
+            features, constraints
         )
 
         return Requirements(
@@ -139,16 +139,14 @@ class RequirementsParser:
         features = []
         lines = text.split("\n")
 
-        in_features_section = False
 
-        for line in lines:
-            line = line.strip()
+        for raw_line in lines:
+            line = raw_line.strip()
             if not line:
                 continue
 
             # Check if we're entering a features section
             if re.match(r"^[Ff]eatures?:\s*$", line):
-                in_features_section = True
                 continue
 
             # Check if we're leaving features section (new section header)
@@ -175,8 +173,8 @@ class RequirementsParser:
         constraints = []
         lines = text.split("\n")
 
-        for line in lines:
-            line = line.strip()
+        for raw_line in lines:
+            line = raw_line.strip()
             if not line:
                 continue
 
@@ -225,7 +223,8 @@ class RequirementsParser:
         basic_features = self._extract_features(text)
         features.extend(basic_features)
 
-        # Extract implied features from descriptive text (only if no basic features found)
+        # Extract implied features from descriptive text
+        # (only if no basic features found)
         if len(basic_features) == 0:
             implied_features = self._extract_implied_features(text)
             features.extend(implied_features)
@@ -249,8 +248,9 @@ class RequirementsParser:
         basic_constraints = self._extract_constraints(text)
         constraints.extend(basic_constraints)
 
-        # Extract performance, security, and other constraints from natural language
-        # Only apply NLP extraction to non-list text (avoid interfering with explicit lists)
+        # Extract performance, security, and other constraints from natural
+        # language
+        # Only apply NLP extraction to non-list text (avoid explicit lists)
         if not self._has_explicit_lists(text):
             implied_constraints = self._extract_implied_constraints(text)
             constraints.extend(implied_constraints)
@@ -355,7 +355,7 @@ class RequirementsParser:
         return constraints
 
     def _apply_semantic_analysis(
-        self, features: List[str], constraints: List[str], text: str
+        self, features: List[str], constraints: List[str]
     ) -> Tuple[List[str], List[str]]:
         """Apply semantic analysis to improve feature/constraint classification."""
         refined_features = []

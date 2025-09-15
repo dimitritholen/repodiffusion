@@ -81,7 +81,9 @@ class DiffusionEngine:
         return results
 
     def _all_gates_pass(
-        self, results: List[ValidationResult], _quality_gates: List[QualityGate]
+        self,
+        results: List[ValidationResult],
+        _quality_gates: List[QualityGate],
     ) -> bool:
         """Check if all quality gates pass based on oracle results."""
         # TODO: Implement quality gate checking logic
