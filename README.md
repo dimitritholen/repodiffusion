@@ -1,3 +1,5 @@
+> **Archived.** Built in September 2025, over two days, to explore whether ideas from diffusion models could drive iterative code generation with local LLMs. The experiment stopped early: most of the plan in `docs/todo.md` was never built. It is kept as a record of the idea and is not a working generator.
+
 # Repo Diffusion
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
@@ -8,9 +10,9 @@
 
 **Local-First Application Generation System using Diffusion Model Principles**
 
-Repo Diffusion is a revolutionary approach to software development that generates complete, working applications from Product Requirements Documents (PRDs) through iterative AI-driven refinement using oracle validation.
+Repo Diffusion was an experiment in generating applications from Product Requirements Documents (PRDs) through iterative AI-driven refinement using oracle validation. It does not generate working applications: the refinement steps in `src/repodiff/diffusion/engine.py` are placeholders.
 
-## 🚀 Key Features
+## 🚀 Design Goals (not achieved)
 
 - **Complete Application Generation**: Not just code snippets, but full applications
 - **Local-First**: No cloud dependencies, works offline with local LLMs
@@ -19,7 +21,7 @@ Repo Diffusion is a revolutionary approach to software development that generate
 - **Iterative Refinement**: Progressive improvement until quality gates pass
 - **Multiple Application Types**: Web apps, CLI tools, libraries, games
 
-## 🏗️ Architecture
+## 🏗️ Planned Architecture
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
@@ -54,7 +56,7 @@ Repo Diffusion is a revolutionary approach to software development that generate
 - [x] Initialize Git repository with appropriate .gitignore
 - [x] Create basic directory structure (src/, tests/, plugins/, docs/)
 
-**Next Phase**: Core Infrastructure (Weeks 1-2)
+**Next Phase** (started, not finished): Core Infrastructure
 - CLI System & Project Management
 - Application Type Detection
 - Local LLM Integration
@@ -71,8 +73,8 @@ Repo Diffusion is a revolutionary approach to software development that generate
 
 1. **Clone the repository:**
    ```bash
-   git clone <repository-url>
-   cd repodiff
+   git clone https://github.com/dimitritholen/repodiffusion.git
+   cd repodiffusion
    ```
 
 2. **Set up virtual environment:**
@@ -113,7 +115,7 @@ ruff format src/
 python -c "from repodiff.cli import cli; cli(['--help'])"
 ```
 
-## 🧪 Quality Standards
+## 🧪 Quality Targets (not verified)
 
 - **Test Coverage**: ≥90% (currently building up from scaffolding)
 - **Type Checking**: 100% with mypy strict mode
@@ -155,12 +157,10 @@ This project follows strict development standards:
 4. Use conventional commit messages
 5. All changes must be approved by quality gates
 
-See `CLAUDE.md` for detailed development guidelines.
-
 ## 📄 License
 
-MIT License - see LICENSE file for details.
+MIT License.
 
 ---
 
-**Status**: Active development - Phase 1 complete, moving to Phase 2
+**Status**: Development stopped in September 2025
